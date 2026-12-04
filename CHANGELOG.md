@@ -288,6 +288,15 @@ de la fecha.
   comprobante por WhatsApp. Usa la paleta y las fuentes autoalojadas de la
   app; no carga nada de terceros. Pruebas en `tests/test_pagina_pagos.py`.
 
+## Página de pago con Bre-B para Buga
+
+- `static/pagar-buga.html`: llave 3178201872 (Nequi, titular Tatiana
+  Amelines); comprobantes al WhatsApp +57 317 300 3526.
+- `static/pagar.html` queda marcada como sede Tuluá (encabezado, título y
+  mensaje de WhatsApp). Su enlace no cambia.
+- `tests/test_pagina_pagos.py` cubre las dos sedes y verifica que la llave
+  y el titular de una no aparezcan en la otra.
+
 ---
 
 Nota: esta documentación (README, DEPLOY, MANUAL_USUARIO,
