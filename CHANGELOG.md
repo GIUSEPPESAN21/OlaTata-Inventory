@@ -279,6 +279,15 @@ de la fecha.
 - Ya no aparece el aviso falso "todavía no se publicó en la nube" en
   modo local.
 
+## Página de pago con Bre-B
+
+- `static/pagar.html` (+ `static/pagar-logo.png`): página pública para pagar
+  con la llave Bre-B de Ola Tata (Nequi, titular Carlos Cervera). Copia la
+  llave, abre la app del banco del cliente (en Android con `intent://` y
+  respaldo a Play Store; en iPhone, App Store) y ofrece enviar el
+  comprobante por WhatsApp. Usa la paleta y las fuentes autoalojadas de la
+  app; no carga nada de terceros. Pruebas en `tests/test_pagina_pagos.py`.
+
 ---
 
 Nota: esta documentación (README, DEPLOY, MANUAL_USUARIO,
