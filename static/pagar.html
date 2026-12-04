@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#C2185B">
+<title>Paga con Bre-B · Ola Tata</title>
+<link rel="icon" type="image/png" href="pagar-logo.png">
+<style>
+/* Página pública de pago con Bre-B (sin login). La sirve Streamlit desde
+   static/ (server.enableStaticServing = true). Paleta de marca: CLAUDE.md §8. */
+@font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Playfair Display";src:url(fonts/playfair-display-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Great Vibes";src:url(fonts/great-vibes-400.woff2) format("woff2");font-weight:400;font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#FDEFF0;color:#2B1B22;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;background:linear-gradient(135deg,#A3134B,#C2185B 60%,#D23A74);padding:24px 20px 60px;text-align:center;color:#fff}
+header img{width:72px;height:72px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 4px 14px rgba(43,27,34,.25)}
+header .brand{font-family:"Great Vibes",cursive;font-size:34px;line-height:1;margin-top:6px}
+header .tag{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin-top:4px}
+main{width:100%;max-width:440px;padding:0 18px 28px;margin-top:-38px}
+.card{background:#fff;border-radius:18px;padding:24px 20px;box-shadow:0 10px 30px rgba(43,27,34,.10);text-align:center}
+h1{font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:26px;line-height:1.2;margin-bottom:6px}
+.sub{color:#6B4A57;font-size:15px;margin-bottom:18px}
+.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6B4A57;margin-bottom:6px}
+.key{font-size:31px;font-weight:700;letter-spacing:.03em;color:#C2185B;background:#FDEFF0;border:2px dashed #FC7DA9;border-radius:14px;padding:14px 8px;user-select:all;word-break:break-all;line-height:1.15}
+.owner{font-size:14px;color:#6B4A57;margin:10px 0 14px}
+.owner b{color:#2B1B22}
+button,a.bk,a.wa{font:inherit;cursor:pointer;border:0;text-decoration:none}
+#b{width:100%;font-size:17px;font-weight:700;color:#C2185B;background:#FCE8EC;border-radius:14px;padding:14px}
+#b.ok{background:#E3F4EA;color:#1E7E4F}
+h2{font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:19px;margin:22px 0 2px}
+.hint{font-size:13px;color:#6B4A57;margin-bottom:12px}
+.banks{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+a.bk{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;font-size:16px;font-weight:700;color:#fff;background:#C2185B;border-radius:13px;padding:12px 8px;line-height:1.2}
+a.bk:active{background:#A3134B}
+a.bk.wide{grid-column:1 / -1;background:#fff;color:#C2185B;border:2px solid #FC7DA9;min-height:48px;font-size:15px}
+.msg{min-height:20px;margin-top:12px;font-size:14px;font-weight:600;color:#1E7E4F}
+.steps{margin-top:14px;text-align:left;background:#FDEFF0;border-radius:12px;padding:14px}
+.step{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;font-size:14px;line-height:1.35}
+.step:last-child{margin-bottom:0}
+.n{flex:0 0 24px;height:24px;border-radius:50%;background:#C2185B;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+a.wa{display:block;margin-top:14px;font-size:15px;font-weight:700;color:#7A5A1F;background:#fff;border:2px solid #C09860;border-radius:13px;padding:13px 10px}
+a.wa:active{background:#FBF4E8}
+.safe{margin-top:16px;font-size:13px;color:#6B4A57;background:#FCE8EC;border-radius:12px;padding:12px;text-align:left}
+footer{font-size:12px;color:#6B4A57;padding:6px 18px 24px;text-align:center;line-height:1.6}
+footer a{color:#C2185B;text-decoration:none;white-space:nowrap}
+footer .sava{display:block;font-size:11px;opacity:.8}
+</style></head><body>
+<header>
+<img src="pagar-logo.png" alt="Logo de Ola Tata" width="72" height="72">
+<div class="brand">Ola Tata</div>
+<div class="tag">Bolsos &amp; Accesorios</div>
+</header>
+<main><div class="card">
+<h1>Paga con Bre-B</h1>
+<p class="sub">Desde cualquier banco o billetera, en segundos.</p>
+
+<div class="lbl">Llave Bre-B · <span id="ent">Nequi</span></div>
+<div class="key" id="k">@3122100872</div>
+<p class="owner">Titular: <b id="own">Carlos Cervera</b></p>
+<button id="b" type="button">Copiar llave</button>
+
+<h2>¿Con qué app pagas?</h2>
+<p class="hint">Copiamos la llave y abrimos tu app.</p>
+<div class="banks">
+<a class="bk" href="#" data-pkg="com.nequi.MobileApp" data-ios="https://apps.apple.com/co/app/nequi-colombia/id1075378688">Nequi</a>
+<a class="bk" href="#" data-pkg="com.nu.production" data-ios="https://apps.apple.com/co/app/id814456780">Nu</a>
+<a class="bk" href="#" data-pkg="co.com.bancolombia.personas.superapp" data-ios="https://apps.apple.com/co/app/id6526460670">Mi Bancolombia</a>
+<a class="bk" href="#" data-pkg="com.davivienda.daviplataapp" data-ios="https://apps.apple.com/co/app/id1100731780">DaviPlata</a>
+<a class="bk" href="#" data-pkg="com.davivienda.daviviendaapp" data-ios="https://apps.apple.com/co/app/id1578380253">Davivienda</a>
+<a class="bk" href="#" data-pkg="co.com.bbva.mb" data-ios="https://apps.apple.com/co/app/id823508982">BBVA</a>
+<a class="bk wide" href="#" data-none="1">Otro banco o billetera</a>
+</div>
+<p class="msg" id="m" aria-live="polite"></p>
+
+<div class="steps">
+<div class="step"><span class="n">1</span><span>En tu app entra a <b>Bre-B</b> → pagar o transferir <b>con llave</b>.</span></div>
+<div class="step"><span class="n">2</span><span><b>Pega</b> la llave y escribe el valor.</span></div>
+<div class="step"><span class="n">3</span><span>Revisa que el titular sea <b>Carlos Cervera</b> y confirma.</span></div>
+<div class="step"><span class="n">4</span><span>Envíanos el <b>comprobante</b> por WhatsApp.</span></div>
+</div>
+<a class="wa" id="wa" href="https://wa.me/573173003526?text=Hola%20Ola%20Tata%2C%20ya%20hice%20el%20pago%20por%20Bre-B.%20Te%20env%C3%ADo%20el%20comprobante%3A">Enviar comprobante por WhatsApp</a>
+<p class="safe">Por tu seguridad: confirma que tu banco muestre a <b>Carlos Cervera</b> como titular antes de pagar. Ola Tata nunca te pedirá claves ni códigos.</p>
+</div></main>
+<footer>Ola Tata · Bolsos &amp; Accesorios · Buga y Tuluá<br>
+<a href="https://instagram.com/olatata_1">@olatata_1</a> · <a href="https://wa.me/573173003526">WhatsApp +57 317 300 3526</a>
+<span class="sava">Desarrollado por SAVA Software</span></footer>
+<script>
+(function(){
+var kEl=document.getElementById('k'),b=document.getElementById('b'),m=document.getElementById('m');
+var ua=navigator.userAgent||'',android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
+function key(){return kEl.textContent.trim()}
+function copy(){
+ var v=key();
+ return new Promise(function(res){
+  function fb(){var t=document.createElement('textarea');t.value=v;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.focus();t.select();try{t.setSelectionRange(0,v.length)}catch(e){}var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(t);res(ok)}
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(v).then(function(){res(true)},fb)}else{fb()}
+ });
+}
+var tm;
+function flash(){clearTimeout(tm);b.textContent='Llave copiada';b.className='ok';tm=setTimeout(function(){b.textContent='Copiar llave';b.className=''},2500)}
+b.addEventListener('click',function(){copy().then(function(ok){if(ok){flash();m.textContent=''}else{m.textContent='Mantén presionada la llave para copiarla.'}})});
+function dest(a){
+ if(a.dataset.none)return '';
+ if(android&&a.dataset.pkg){
+  var play='https://play.google.com/store/apps/details?id='+a.dataset.pkg;
+  return 'intent://#Intent;package='+a.dataset.pkg+';S.browser_fallback_url='+encodeURIComponent(play)+';end';
+ }
+ if(ios)return a.dataset.ios||'';
+ return '';
+}
+Array.prototype.forEach.call(document.querySelectorAll('a.bk'),function(a){
+ a.addEventListener('click',function(e){
+  e.preventDefault();
+  var url=dest(a);
+  copy().then(function(ok){
+   if(ok)flash();
+   var pc=!android&&!ios;
+   m.textContent=ok?(pc?'Llave copiada. Ábrela en la app de tu banco en el celular.':'Llave copiada. Pégala en Bre-B → con llave.'):'Copia la llave de arriba y pégala en Bre-B.';
+   if(url){setTimeout(function(){window.location.href=url},700)}
+  });
+ });
+});
+})();
+</script></body></html>
