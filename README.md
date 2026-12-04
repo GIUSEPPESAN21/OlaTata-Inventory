@@ -24,11 +24,12 @@ Desarrollado por **SAVA**.
 - **Ajustes** (`views/ajustes.py`, solo admin): datos del negocio,
   usuarios, estado de sincronización con GitHub, respaldo descargable,
   verificación de integridad y **cierre de mes**.
-- **Pago con Bre-B** (`static/pagar.html`, pública y sin login): muestra la
-  llave Bre-B de Ola Tata, la copia y abre la app del banco del cliente
-  (Nequi, Nu, Bancolombia, DaviPlata, Davivienda o BBVA); al final envía
-  el comprobante por WhatsApp. Pensada para el chip NFC y el QR del
-  mostrador: `https://<app>.streamlit.app/~/+/app/static/pagar.html`.
+- **Pago con Bre-B**, una página pública y sin login por sede: muestra la
+  llave Bre-B, la copia y abre la app del banco del cliente (Nequi, Nu,
+  Bancolombia, DaviPlata, Davivienda o BBVA); al final envía el comprobante
+  por WhatsApp. Pensadas para el chip NFC y el QR del mostrador:
+  - Tuluá: `https://olatata.streamlit.app/~/+/app/static/pagar.html`
+  - Buga: `https://olatata.streamlit.app/~/+/app/static/pagar-buga.html`
 
 Toda la lógica de negocio vive en `core/` (sin Streamlit, 100%
 testeable); `app.py` solo hace enrutado y manejo de sesión; cada

@@ -1,9 +1,13 @@
-"""Página pública de pago con Bre-B (`static/pagar.html`).
+"""Páginas públicas de pago con Bre-B, una por sede.
 
-La sirve Streamlit sin login desde `static/` (requiere
-`server.enableStaticServing = true`). Estas pruebas cuidan que la llave
-y el titular no cambien por accidente, que la página no cargue código
-de terceros y que todo lo que enlaza exista en `static/`.
+- `static/pagar.html`: Tuluá.
+- `static/pagar-buga.html`: Buga.
+
+Las sirve Streamlit sin login desde `static/` (requiere
+`server.enableStaticServing = true`). Estas pruebas cuidan que la llave,
+el titular y el WhatsApp de comprobantes de cada sede no cambien por
+accidente ni se crucen entre sedes, que las páginas no carguen código de
+terceros y que todo lo que enlazan exista en `static/`.
 """
 from __future__ import annotations
 
@@ -11,18 +15,31 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
+
 RAIZ = Path(__file__).resolve().parent.parent
 STATIC = RAIZ / "static"
-PAGINA = STATIC / "pagar.html"
 
-LLAVE = "@3122100872"
-ENTIDAD = "Nequi"
-TITULAR = "Carlos Cervera"
-WHATSAPP_COMPROBANTES = "573127674996"
+SEDES = {
+    "Tuluá": {
+        "archivo": "pagar.html",
+        "llave": "@3122100872",
+        "entidad": "Nequi",
+        "titular": "Carlos Cervera",
+        "whatsapp": "573127674996",
+    },
+    "Buga": {
+        "archivo": "pagar-buga.html",
+        "llave": "3178201872",
+        "entidad": "Nequi",
+        "titular": "Tatiana Amelines",
+        "whatsapp": "573173003526",
+    },
+}
 
 
-def _html() -> str:
-    return PAGINA.read_text(encoding="utf-8")
+def _html(sede: str) -> str:
+    return (STATIC / SEDES[sede]["archivo"]).read_text(encoding="utf-8")
 
 
 def test_static_serving_activo() -> None:
@@ -30,22 +47,45 @@ def test_static_serving_activo() -> None:
     assert config["server"]["enableStaticServing"] is True
 
 
-def test_llave_entidad_y_titular() -> None:
-    html = _html()
-    assert f'id="k">{LLAVE}<' in html
-    assert f'id="ent">{ENTIDAD}<' in html
-    assert TITULAR in html
+@pytest.mark.parametrize("sede", SEDES)
+def test_sede_llave_entidad_y_titular(sede: str) -> None:
+    datos = SEDES[sede]
+    html = _html(sede)
+    assert f"<title>Paga con Bre-B · Ola Tata {sede}</title>" in html
+    assert f"Bolsos &amp; Accesorios · {sede}</div>" in html
+    assert f'id="k">{datos["llave"]}<' in html
+    assert f'id="ent">{datos["entidad"]}<' in html
+    # titular: encabezado, paso 3 y aviso de seguridad
+    assert html.count(datos["titular"]) == 3
 
 
-def test_sin_scripts_ni_estilos_externos() -> None:
-    html = _html()
+@pytest.mark.parametrize("sede", SEDES)
+def test_sin_datos_de_la_otra_sede(sede: str) -> None:
+    html = _html(sede)
+    for otra, datos in SEDES.items():
+        if otra == sede:
+            continue
+        assert datos["llave"] not in html
+        assert datos["titular"] not in html
+
+
+@pytest.mark.parametrize("sede", SEDES)
+def test_comprobante_por_whatsapp(sede: str) -> None:
+    html = _html(sede)
+    assert f'id="wa" href="https://wa.me/{SEDES[sede]["whatsapp"]}?text=' in html
+
+
+@pytest.mark.parametrize("sede", SEDES)
+def test_sin_scripts_ni_estilos_externos(sede: str) -> None:
+    html = _html(sede)
     assert not re.search(r"<script[^>]+src=", html)
     assert not re.search(r"<link[^>]+stylesheet", html)
     assert "@import" not in html
 
 
-def test_recursos_locales_existen() -> None:
-    html = _html()
+@pytest.mark.parametrize("sede", SEDES)
+def test_recursos_locales_existen(sede: str) -> None:
+    html = _html(sede)
     rutas = set(re.findall(r'(?:src|href)="([^"#:]+)"', html))
     rutas |= set(re.findall(r"url\(([^)]+)\)", html))
     assert rutas, "la página debería enlazar el logo y las fuentes"
@@ -53,13 +93,11 @@ def test_recursos_locales_existen() -> None:
         assert (STATIC / ruta).is_file(), f"falta static/{ruta}"
 
 
-def test_bancos_con_android_e_ios() -> None:
-    html = _html()
-    bancos = re.findall(r'<a class="bk" href="#" data-pkg="([^"]+)" data-ios="(https://apps\.apple\.com/[^"]+)">', html)
+@pytest.mark.parametrize("sede", SEDES)
+def test_bancos_con_android_e_ios(sede: str) -> None:
+    html = _html(sede)
+    bancos = re.findall(
+        r'<a class="bk" href="#" data-pkg="([^"]+)" data-ios="(https://apps\.apple\.com/[^"]+)">', html
+    )
     assert len(bancos) == 6
     assert 'data-none="1"' in html
-
-
-def test_comprobante_por_whatsapp() -> None:
-    html = _html()
-    assert f'id="wa" href="https://wa.me/{WHATSAPP_COMPROBANTES}?text=' in html
