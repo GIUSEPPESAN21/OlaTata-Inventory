@@ -18,6 +18,7 @@ PAGINA = STATIC / "pagar.html"
 LLAVE = "@3122100872"
 ENTIDAD = "Nequi"
 TITULAR = "Carlos Cervera"
+WHATSAPP_COMPROBANTES = "573127674996"
 
 
 def _html() -> str:
@@ -57,3 +58,8 @@ def test_bancos_con_android_e_ios() -> None:
     bancos = re.findall(r'<a class="bk" href="#" data-pkg="([^"]+)" data-ios="(https://apps\.apple\.com/[^"]+)">', html)
     assert len(bancos) == 6
     assert 'data-none="1"' in html
+
+
+def test_comprobante_por_whatsapp() -> None:
+    html = _html()
+    assert f'id="wa" href="https://wa.me/{WHATSAPP_COMPROBANTES}?text=' in html
