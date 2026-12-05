@@ -24,6 +24,7 @@ PAGINAS_DE_PAGO = [
     "https://savasoftware.streamlit.app/~/+/app/static/pagar.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-applecellpro.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-bugaaccesorios.html",
+    "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
 ]
 
 TEXTO_BOTON = "get this app back up"
