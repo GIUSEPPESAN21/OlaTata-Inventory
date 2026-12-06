@@ -2,7 +2,7 @@ name: Mantener activas las apps y páginas de pago (respaldo)
 
 on:
   schedule:
-    - cron: "23 2-23/4 * * *"  # cada 4 h, intercalado 2 h con el robot de sava-web (UTC)
+    - cron: "53 * * * *"     # cada hora en el minuto 53 (UTC), intercalado media hora con el robot de sava-web
   workflow_dispatch: {}       # botón "Run workflow" para correrlo a mano
   push:
     branches: [main]
