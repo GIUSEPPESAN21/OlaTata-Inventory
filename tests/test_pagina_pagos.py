@@ -101,3 +101,25 @@ def test_bancos_con_android_e_ios(sede: str) -> None:
     )
     assert len(bancos) == 6
     assert 'data-none="1"' in html
+
+
+@pytest.mark.parametrize("sede", SEDES)
+def test_csp_al_dia_y_protecciones(sede: str) -> None:
+    import sys
+
+    sys.path.insert(0, str(RAIZ / "tools"))
+    from actualizar_csp import csp_para
+
+    html = _html(sede)
+    m = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html)
+    assert m, "falta la CSP"
+    assert m.group(1) == csp_para(html), "corre: python tools/actualizar_csp.py static/<pagina>.html"
+    sin_comentarios = re.sub(r"<!--.*?-->", "", html, flags=re.DOTALL)
+    assert len(re.findall(r"<script\b", sin_comentarios)) == len(re.findall(r"'sha256-", html)) == 2
+    assert "window.top!==window.self" in html
+    assert "html:not(.ok-top) body{display:none}" in html
+    assert '<meta name="referrer" content="no-referrer">' in html
+    for regla in ("default-src 'none'", "require-trusted-types-for 'script'", "form-action 'none'"):
+        assert regla in m.group(1)
+    for tag in re.findall(r'<a [^>]*target="_blank"[^>]*>', html):
+        assert "noopener" in tag, tag
