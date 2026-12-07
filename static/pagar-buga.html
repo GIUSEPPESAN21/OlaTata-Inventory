@@ -2,10 +2,15 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xJJS2tmHH1x+JKNDD/DMhEH01szV2hEpKd8ISJ0kK+M=' 'sha256-Fgg7PRR1cz2fy9/mCMIoUfPlARUx+1NdGa7ymLHJOAs='; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; manifest-src 'none'; worker-src 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'">
+<script>if(window.top!==window.self){try{window.top.location.replace(window.self.location.href)}catch(e){}}else{document.documentElement.classList.add('ok-top')}</script>
 <meta name="theme-color" content="#C2185B">
 <title>Paga con Bre-B · Ola Tata Buga</title>
 <link rel="icon" type="image/png" href="pagar-logo.png">
 <style>
+html:not(.ok-top) body{display:none}
 /* Página pública de pago con Bre-B (sin login). La sirve Streamlit desde
    static/ (server.enableStaticServing = true). Paleta de marca: CLAUDE.md §8. */
 @font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
