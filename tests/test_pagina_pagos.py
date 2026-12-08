@@ -123,3 +123,13 @@ def test_csp_al_dia_y_protecciones(sede: str) -> None:
         assert regla in m.group(1)
     for tag in re.findall(r'<a [^>]*target="_blank"[^>]*>', html):
         assert "noopener" in tag, tag
+
+
+@pytest.mark.parametrize("sede", list(SEDES))
+def test_credito_discreto_de_sava(sede: str) -> None:
+    """Abajo, pequeño: logo, nombre y WhatsApp de SAVA Software (quien hizo la página)."""
+    html = _html(sede)
+    assert html.count('class="sava"') == 1
+    assert '<a class="sava" href="https://wa.me/573222074527" target="_blank" rel="noopener noreferrer"' in html
+    assert 'src="sava-icono.png"' in html and "322 207 4527" in html
+    assert html.index('class="sava"') > html.index("<footer>")
