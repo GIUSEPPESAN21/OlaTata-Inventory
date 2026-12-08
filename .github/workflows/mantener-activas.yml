@@ -19,7 +19,9 @@ concurrency:
 
 jobs:
   despertar:
-    runs-on: ubuntu-latest
+    # Fijo en 24.04: Playwright 1.49 no soporta oficialmente ubuntu-latest (26.04) y el
+    # 8 dic 2026 la instalación de dependencias falló ahí (paquetes de fuentes no encontrados).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +31,11 @@ jobs:
       - name: Instalar navegador
         run: |
           pip install playwright==1.49.1
-          python -m playwright install --with-deps chromium
+          # Hasta 3 intentos: si un espejo de apt falla un momento, no se pierde la corrida
+          for i in 1 2 3; do
+            python -m playwright install --with-deps chromium && exit 0
+            echo "Intento $i falló; reintento en 30 s"; sleep 30
+          done
+          exit 1
       - name: Despertar apps y verificar páginas de pago
         run: python tools/despertar_apps.py

@@ -16,6 +16,8 @@ from playwright.sync_api import sync_playwright
 APPS = [
     "https://olatata.streamlit.app/",
     "https://savasoftware.streamlit.app/",
+    "https://laquinta-estanco.streamlit.app/",
+    "https://savasoftwrecompany.streamlit.app/",
 ]
 
 PAGINAS_DE_PAGO = [
@@ -25,6 +27,15 @@ PAGINAS_DE_PAGO = [
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-applecellpro.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-bugaaccesorios.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
+    "https://savasoftware.streamlit.app/~/+/app/static/pagar-forromotos.html",
+    "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
+]
+
+PAGINAS_DEMO = [
+    ("https://savasoftware.streamlit.app/~/+/app/static/demo-redwings.html", "Red Wings"),
+    ("https://savasoftware.streamlit.app/~/+/app/static/demo-cafe-cero.html", "Café Cero"),
+    ("https://savasoftware.streamlit.app/~/+/app/static/demo-cheese-house.html", "The Cheese House"),
+    ("https://savasoftware.streamlit.app/~/+/app/static/demo-zonatech.html", "ZonaTech"),
 ]
 
 TEXTO_BOTON = "get this app back up"
@@ -67,7 +78,7 @@ def despertar(page, url):
     return False
 
 
-def pagina_ok(page, url):
+def pagina_ok(page, url, texto_esperado="Bre-B"):
     try:
         r = page.goto(url, wait_until="domcontentloaded", timeout=60_000)
     except PWTimeout:
@@ -75,8 +86,8 @@ def pagina_ok(page, url):
     if not r or r.status != 200:
         return False, f"HTTP {r.status if r else '?'}"
     html = page.content()
-    if "Bre-B" not in html:
-        return False, "no es la página de pago (¿app dormida?)"
+    if texto_esperado not in html:
+        return False, f"no aparece {texto_esperado!r} (¿ruta incorrecta o app dormida?)"
     return True, "ok"
 
 
@@ -93,6 +104,11 @@ def main():
                 fallas.append(url)
         for url in PAGINAS_DE_PAGO:
             ok, motivo = pagina_ok(page, url)
+            print(("OK   " if ok else "FALLA"), url, "-", motivo)
+            if not ok:
+                fallas.append(url)
+        for url, nombre in PAGINAS_DEMO:
+            ok, motivo = pagina_ok(page, url, nombre)
             print(("OK   " if ok else "FALLA"), url, "-", motivo)
             if not ok:
                 fallas.append(url)
