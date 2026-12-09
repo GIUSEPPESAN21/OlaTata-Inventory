@@ -14,3 +14,8 @@ def test_cada_pagina_de_pago_de_olatata_esta_en_el_robot():
 def test_vigila_las_dos_apps():
     assert '"https://olatata.streamlit.app/"' in ROBOT
     assert '"https://savasoftware.streamlit.app/"' in ROBOT
+
+
+def test_robot_cubre_las_demos_de_los_planes():
+    for app in ("sava-basic", "sava-stock", "sava-stock-licencia"):
+        assert f'"https://{app}.streamlit.app/"' in ROBOT, app
