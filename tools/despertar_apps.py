@@ -18,6 +18,10 @@ APPS = [
     "https://savasoftware.streamlit.app/",
     "https://laquinta-estanco.streamlit.app/",
     "https://savasoftwrecompany.streamlit.app/",
+    # Demos públicas de los planes SAVA (las ven los prospectos: no pueden estar dormidas)
+    "https://sava-basic.streamlit.app/",
+    "https://sava-stock.streamlit.app/",
+    "https://sava-stock-licencia.streamlit.app/",
 ]
 
 PAGINAS_DE_PAGO = [
