@@ -38,6 +38,11 @@ PAGINAS_DEMO = [
     ("https://savasoftware.streamlit.app/~/+/app/static/demo-zonatech.html", "ZonaTech"),
 ]
 
+# Herramientas que un cliente usa a diario (no son públicas, pero si fallan el local se detiene)
+PAGINAS_INTERNAS = [
+    ("https://savasoftware.streamlit.app/~/+/app/static/humogrill-comandas.html", "Comandas"),
+]
+
 TEXTO_BOTON = "get this app back up"
 ESPERA_MAX = 240  # segundos para que una app termine de arrancar
 
@@ -107,7 +112,7 @@ def main():
             print(("OK   " if ok else "FALLA"), url, "-", motivo)
             if not ok:
                 fallas.append(url)
-        for url, nombre in PAGINAS_DEMO:
+        for url, nombre in PAGINAS_DEMO + PAGINAS_INTERNAS:
             ok, motivo = pagina_ok(page, url, nombre)
             print(("OK   " if ok else "FALLA"), url, "-", motivo)
             if not ok:
