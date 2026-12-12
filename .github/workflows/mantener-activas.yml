@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # solo para el último paso: mantener activo este robot (ver abajo)
 
 concurrency:
   group: mantener-activas
@@ -39,3 +40,11 @@ jobs:
           exit 1
       - name: Despertar apps y verificar páginas de pago
         run: python tools/despertar_apps.py
+      - name: Evitar que GitHub desactive este robot
+        # GitHub desactiva los flujos programados tras 60 días sin commits en el repo.
+        # Volver a "activar" el flujo con el token del propio repo lo mantiene vivo
+        # (mismo método que la acción keepalive-workflow). Corre aunque falle un paso anterior.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/mantener-activas.yml/enable"

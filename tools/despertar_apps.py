@@ -5,6 +5,8 @@ un navegador real (cuenta como visita), toca "Yes, get this app back up!" si
 están dormidas y comprueba que cada página de pago cargue. Termina con error
 si algo falla, para que GitHub avise por correo.
 
+Si una app no arranca, se reintenta una vez al final antes de marcarla como falla.
+
 Uso:  python tools/despertar_apps.py
 """
 import sys
@@ -87,6 +89,30 @@ def despertar(page, url):
     return False
 
 
+def despertar_todas(page, urls, despertar_fn=None):
+    """Despierta cada app; las que no arrancan se reintentan una vez al final.
+
+    Una app puede tardar más de ESPERA_MAX en arrancar una vez (pasó con LaQuinta
+    el 10 dic 2026). Solo se devuelve como falla si tampoco arranca en el reintento.
+    """
+    despertar_fn = despertar_fn or despertar
+    pendientes = []
+    for url in urls:
+        print("App:", url)
+        ok = despertar_fn(page, url)
+        print("  activa" if ok else "  NO arrancó (la reintento al final)")
+        if not ok:
+            pendientes.append(url)
+    fallas = []
+    for url in pendientes:
+        print("Reintento:", url)
+        ok = despertar_fn(page, url)
+        print("  activa" if ok else "  NO arrancó")
+        if not ok:
+            fallas.append(url)
+    return fallas
+
+
 def pagina_ok(page, url, texto_esperado="Bre-B"):
     try:
         r = page.goto(url, wait_until="domcontentloaded", timeout=60_000)
@@ -105,12 +131,7 @@ def main():
     with sync_playwright() as p:
         nav = p.chromium.launch()
         page = nav.new_page()
-        for url in APPS:
-            print("App:", url)
-            ok = despertar(page, url)
-            print("  activa" if ok else "  NO arrancó")
-            if not ok:
-                fallas.append(url)
+        fallas += despertar_todas(page, APPS)
         for url in PAGINAS_DE_PAGO:
             ok, motivo = pagina_ok(page, url)
             print(("OK   " if ok else "FALLA"), url, "-", motivo)

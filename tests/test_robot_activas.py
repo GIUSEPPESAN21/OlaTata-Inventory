@@ -19,3 +19,11 @@ def test_vigila_las_dos_apps():
 def test_robot_cubre_las_demos_de_los_planes():
     for app in ("sava-basic", "sava-stock", "sava-stock-licencia"):
         assert f'"https://{app}.streamlit.app/"' in ROBOT, app
+
+
+def test_robot_reintenta_y_se_mantiene_activo():
+    """Reintento de apps lentas y paso que evita que GitHub desactive el robot a los 60 días."""
+    flujo = (RAIZ / ".github" / "workflows" / "mantener-activas.yml").read_text(encoding="utf-8")
+    assert "def despertar_todas(" in ROBOT
+    assert "actions: write" in flujo
+    assert "actions/workflows/mantener-activas.yml/enable" in flujo
