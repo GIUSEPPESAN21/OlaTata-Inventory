@@ -133,3 +133,12 @@ def test_credito_discreto_de_sava(sede: str) -> None:
     assert '<a class="sava" href="https://wa.me/573222074527" target="_blank" rel="noopener noreferrer"' in html
     assert 'src="sava-icono.png"' in html and "322 207 4527" in html
     assert html.index('class="sava"') > html.index("<footer>")
+
+
+@pytest.mark.parametrize("sede", list(SEDES))
+def test_credito_de_sava_con_el_diseno_nuevo(sede: str) -> None:
+    """Misma tarjeta de SAVA que en todos los portales (17 dic 2026): logo grande y botones."""
+    html = _html(sede)
+    assert html.count('<div class="sava-box">') == 1 and html.count(".sava-box{") == 1
+    assert 'width="52" height="52"' in html and ">WhatsApp</a>" in html and ">Instagram</a>" in html
+    assert '<a class="sava-ig" href="https://www.instagram.com/savasoftware"' in html
