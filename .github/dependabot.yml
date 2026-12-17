@@ -1,0 +1,11 @@
+# Avisa (con un PR) cuando salga una versión nueva de las acciones que usan los robots y el CI,
+# por ejemplo un parche de seguridad de actions/checkout. Una vez al mes, todo en un solo PR.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      acciones:
+        patterns: ["*"]

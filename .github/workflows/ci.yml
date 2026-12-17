@@ -11,6 +11,11 @@ on:
   pull_request:
     branches: [main]
 
+# El CI solo necesita leer el código: si una dependencia de prueba saliera maliciosa,
+# no podría escribir en el repo.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Pruebas (Python ${{ matrix.python-version }})
