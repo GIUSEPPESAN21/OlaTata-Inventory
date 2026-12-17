@@ -14,12 +14,13 @@ permissions:
   contents: read
   actions: write   # solo para el último paso: mantener activo este robot (ver abajo)
 
-concurrency:
-  group: mantener-activas
-  cancel-in-progress: false
-
 jobs:
   despertar:
+    # Solo un despertar a la vez; el relevo (abajo) espera fuera de este grupo para no
+    # dejar en cola ni cancelar las corridas programadas que lleguen mientras duerme.
+    concurrency:
+      group: mantener-activas
+      cancel-in-progress: false
     # Fijo en 24.04: Playwright 1.49 no soporta oficialmente ubuntu-latest (26.04) y el
     # 8 dic 2026 la instalación de dependencias falló ahí (paquetes de fuentes no encontrados).
     runs-on: ubuntu-24.04
@@ -48,3 +49,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/mantener-activas.yml/enable"
+
+  relevo:
+    # El cron de GitHub se salta corridas: entre los dos robots hubo huecos de 12,7 h, 13,9 h
+    # y 17,1 h (10-15 dic 2026), y Streamlit duerme las apps a las 12 h. El relevo espera
+    # 3 h y vuelve a lanzar este mismo robot, así que la cadena no depende del cron (el cron
+    # queda de respaldo por si la cadena se corta). Si ya existe una corrida más nueva, no
+    # lanza otra: así nunca hay dos cadenas a la vez. GitHub sí crea la corrida porque es
+    # workflow_dispatch (la única excepción a "el token del repo no dispara flujos").
+    # En repos públicos los minutos de Actions no se cobran.
+    needs: despertar
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    steps:
+      - name: Esperar 3 horas
+        run: sleep 10800
+      - name: Lanzar la siguiente corrida (si nadie más lo hizo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MIA: ${{ github.run_id }}
+        run: |
+          nuevas=$(gh api "repos/$REPO/actions/workflows/mantener-activas.yml/runs?per_page=30" \
+            --jq "[.workflow_runs[] | select(.id > $MIA and .conclusion != \"cancelled\")] | length")
+          if [ "$nuevas" -gt 0 ]; then
+            echo "Ya hay una corrida más nueva ($nuevas): ella sigue la cadena."
+          else
+            for i in 1 2 3; do
+              gh api -X POST "repos/$REPO/actions/workflows/mantener-activas.yml/dispatches" -f ref=main && exit 0
+              echo "Intento $i falló; reintento en 60 s"; sleep 60
+            done
+            exit 1
+          fi
