@@ -46,7 +46,9 @@ jobs:
       - name: Auditoría de dependencias (vulnerabilidades conocidas)
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          # CVE-2026-137940 (Pillow 13.0.0, ImageMath) no tiene versión corregida y aquí no se usa ImageMath. Aprobado por Joseph el 2026-12-22.
+          # Quitar esta excepción al subir Pillow a la versión corregida. Cualquier otra vulnerabilidad sigue fallando.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Lint (ruff)
         run: ruff check .
