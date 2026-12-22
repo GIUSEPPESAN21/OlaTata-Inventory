@@ -126,10 +126,20 @@ def test_csp_al_dia_y_protecciones(sede: str) -> None:
 
 
 @pytest.mark.parametrize("sede", list(SEDES))
-def test_credito_discreto_de_sava(sede: str) -> None:
-    """Abajo, pequeño: logo, nombre y WhatsApp de SAVA Software (quien hizo la página)."""
+def test_tarjeta_de_sava(sede: str) -> None:
+    """Abajo, la tarjeta de SAVA (tools/tarjeta_sava.py): logo, nombre, lema, WhatsApp e Instagram."""
+    import sys
+
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import tarjeta_sava
+
     html = _html(sede)
-    assert html.count('class="sava"') == 1
+    datos = {n: d for n, d in tarjeta_sava.PAGINAS.items() if (RAIZ / "static" / n).read_text("utf-8") == html}
+    assert len(datos) == 1
+    assert tarjeta_sava.con_tarjeta(html, *next(iter(datos.values()))) == html, "corre: python tools/tarjeta_sava.py"
+    assert html.count('class="sava"') == html.count('class="sava-ig"') == 1
     assert '<a class="sava" href="https://wa.me/573222074527" target="_blank" rel="noopener noreferrer"' in html
-    assert 'src="sava-icono.png"' in html and "322 207 4527" in html
+    assert "322 207 4527" in html and "@savasoftware" in html
+    assert "SAVA lleva la tecnología a tu negocio para hacerlo crecer" in html
+    assert (RAIZ / "static" / "sava-colibri.png").exists()
     assert html.index('class="sava"') > html.index("<footer>")
