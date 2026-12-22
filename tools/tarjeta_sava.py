@@ -5,7 +5,7 @@ Copia de sava-web/tools/tarjeta_sava.py: si cambia allá, se cambia aquí.
 Uso:  python tools/tarjeta_sava.py            escribe la tarjeta en todas las páginas de PAGINAS
       python tools/tarjeta_sava.py --revisar  solo avisa si alguna quedó distinta
 
-El fondo grafito, el colibrí y el azul son de SAVA; la franja, el rótulo y el resplandor toman el color del negocio.
+El fondo grafito y el logo oficial en blanco son de SAVA (el logo va siempre en blanco y negro, completo y sin recuadro); la franja, el rótulo y el resplandor toman el color del negocio.
 Para cambiar el diseño se edita aquí y se vuelve a correr: nunca a mano en cada página.
 Página nueva: poner en ella `/*tarjeta-sava*//*fin-tarjeta-sava*/` dentro del <style>, `<!--tarjeta-sava--><!--fin-tarjeta-sava-->`
 donde va la tarjeta, y agregar su color a PAGINAS.
@@ -28,12 +28,11 @@ PAGINAS = {
 _CSS = """
 .sava-box{--sc:%(color)s;position:relative;isolation:isolate;overflow:hidden;display:block;box-sizing:border-box;width:100%%;max-width:400px;margin:18px auto 0;padding:24px 16px 16px;border-radius:22px;border:1px solid rgba(%(rgb)s,.42);background:radial-gradient(260px 170px at 100%% 0,rgba(29,78,216,.62),transparent 72%%),radial-gradient(240px 150px at 0 100%%,rgba(%(rgb)s,.17),transparent 72%%),linear-gradient(160deg,#0D1117,#1E232B);box-shadow:0 16px 36px rgba(13,17,23,.34);color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;font-weight:500;letter-spacing:normal;text-transform:none;text-align:left;line-height:1.35}
 .sava-box:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--sc) 0 45%%,#1D4ED8 100%%)}
-.sava-box:after{content:"";position:absolute;z-index:-1;right:-34px;top:-6px;width:190px;height:156px;background:url(sava-colibri.png) center/contain no-repeat;opacity:.1}
 .sava-box .sava-id{display:flex;align-items:center;gap:14px}
-.sava-box .sava-id img{display:block;box-sizing:border-box;width:64px;height:64px;margin:0;padding:10px;border-radius:18px;flex:none;object-fit:contain;background:#1D4ED8;box-shadow:0 0 0 2px #0D1117,0 0 0 4px var(--sc)}
-.sava-box .sava-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sava-box .sava-por{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--sc)}
-.sava-box .sava-nom{font-size:24px;font-weight:900;letter-spacing:-.01em;line-height:1.1;color:#fff}
+.sava-box .sava-id img{display:block;box-sizing:border-box;width:118px;height:auto;margin:0;padding:0;border:0;border-radius:0;flex:none;background:none;box-shadow:none}
+.sava-box .sava-txt{display:flex;flex-direction:column;gap:3px;min-width:0;padding-left:14px;border-left:1px solid rgba(255,255,255,.26)}
+.sava-box .sava-por{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--sc)}
+.sava-box .sava-nom{font-size:19px;font-weight:900;letter-spacing:-.01em;line-height:1.1;color:#fff}
 .sava-box .sava-lema{display:block;margin:16px 0 0;font-size:15px;font-weight:600;line-height:1.4;color:#E2E8F0}
 .sava-box .sava-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:9px;margin-top:16px}
 .sava-box .sava,.sava-box .sava-ig{display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;min-width:0;min-height:54px;margin:0;padding:8px 5px;border:0;border-radius:14px;font-size:13.5px;font-weight:800;line-height:1.2;letter-spacing:normal;text-align:left;text-decoration:none;white-space:nowrap;opacity:1;transition:transform .15s}
@@ -47,21 +46,21 @@ _CSS = """
 """
 
 _HTML = (
-    '<div class="sava-box"><div class="sava-id"><img src="sava-colibri.png" alt="" width="64" height="64" loading="lazy">'
+    '<div class="sava-box"><div class="sava-id"><img src="sava-logo-tarjeta.png" alt="Logo de SAVA" width="480" height="157" loading="lazy">'
     '<span class="sava-txt"><span class="sava-por">%(rotulo)s</span><span class="sava-nom">SAVA Software</span></span></div>'
     f'<span class="sava-lema">{LEMA}</span><div class="sava-btns">'
     f'<a class="sava" href="{WHATSAPP}%(texto)s" target="_blank" rel="noopener noreferrer" '
-    'aria-label="Escribir a SAVA Software por WhatsApp al 322 207 4527">'
+    'aria-label="Escribir a SAVA Software por WhatsApp">'
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '
     'stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21z"/><path d="M9 10c0 3 2 5 5 '
     '5l1.3-1.3-2-1-1 .8c-1-.4-1.8-1.2-2.2-2.2l.8-1-1-2L9 10z"/></svg>'
-    '<span><span>WhatsApp</span>322 207 4527</span></a>'
+    '<span><span>WhatsApp</span>Da clic aquí</span></a>'
     f'<a class="sava-ig" href="{INSTAGRAM}" target="_blank" rel="noopener noreferrer" '
-    'aria-label="Instagram de SAVA Software, @savasoftware">'
+    'aria-label="Ver el Instagram de SAVA Software">'
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '
     'stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" '
     'r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>'
-    '<span><span>Instagram</span>@savasoftware</span></a></div></div>'
+    '<span><span>Instagram</span>Da clic aquí</span></a></div></div>'
 )
 
 MARCA_CSS = re.compile(r"/\*tarjeta-sava\*/.*?/\*fin-tarjeta-sava\*/", re.DOTALL)
