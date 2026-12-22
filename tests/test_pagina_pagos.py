@@ -140,6 +140,6 @@ def test_tarjeta_de_sava(sede: str) -> None:
     assert html.count('class="sava"') == html.count('class="sava-ig"') == 1
     assert '<a class="sava" href="https://wa.me/573222074527" target="_blank" rel="noopener noreferrer"' in html
     assert html.count("Da clic aquí</span></a>") == 2
-    assert "SAVA lleva la tecnología a tu negocio para hacerlo crecer" in html
+    assert "SAVA Lleva La Tecnología A Tu Negocio Para Hacerlo Crecer" in html
     assert (RAIZ / "static" / "sava-logo-tarjeta.png").exists()
     assert html.index('class="sava"') > html.index("<footer>")

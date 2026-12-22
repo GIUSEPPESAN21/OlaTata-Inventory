@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
-LEMA = "SAVA lleva la tecnología a tu negocio para hacerlo crecer"
+LEMA = "SAVA Lleva La Tecnología A Tu Negocio Para Hacerlo Crecer"
 WHATSAPP = "https://wa.me/573222074527"
 INSTAGRAM = "https://www.instagram.com/savasoftware"
 

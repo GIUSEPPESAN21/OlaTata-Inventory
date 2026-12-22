@@ -7,4 +7,4 @@ python-barcode==0.16.1
 Pillow==13.0.0
 requests==2.34.2
 tzdata; sys_platform == "win32"
-# Reinicio de la app en Streamlit: 2026-12-22, logo oficial en la tarjeta de SAVA
+# Reinicio de la app en Streamlit: 2026-12-22, lema con iniciales en mayúscula
