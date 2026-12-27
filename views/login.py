@@ -27,7 +27,7 @@ def _registrar_ingreso(ctx: ViewContext, usuario_id: str) -> None:
     """Deja constancia del ingreso en `auditoria`. Si falla (sin red), el
     ingreso NO se bloquea: queda en el log del servidor."""
     try:
-        with ctx.storage.transaction() as tx:
+        with ctx.storage.transaction(silencioso=True) as tx:
             seguridad.registrar_evento(tx, usuario_id, "ingreso", "inicio de sesión")
     except Exception:
         _logger.exception("no se pudo registrar el ingreso de %s en auditoría", usuario_id)

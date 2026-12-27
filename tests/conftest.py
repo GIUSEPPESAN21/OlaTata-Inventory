@@ -16,6 +16,14 @@ from core import auth, schema
 from core.timeutil import now_utc, to_iso_utc
 
 
+@pytest.fixture(autouse=True)
+def _sin_esperas_de_red(monkeypatch):
+    """Los reintentos ante fallas de red esperan unos segundos: en las pruebas no."""
+    from core import storage
+
+    monkeypatch.setattr(storage, "_dormir", lambda _s: None)
+
+
 @dataclass
 class SyncStatus:
     pendientes: int = 0
@@ -57,7 +65,7 @@ class FakeStorage:
 
     # ------------------------------------------------------- transaccion
     @contextmanager
-    def transaction(self):
+    def transaction(self, *, silencioso: bool = False):
         with self._lock:
             respaldo = {k: v.copy() for k, v in self._sheets.items()}
             self._in_transaction = True

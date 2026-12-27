@@ -46,6 +46,7 @@ from core.ui import (
     validar_password,
 )
 from views import ViewContext, vistas_visibles_para_rol
+from views.avisos import avisar_guardado, mostrar_avisos
 
 # A3/A2: favicon real generado por `scripts/build_logo_assets.py`. Si el
 # entorno todavía no corrió ese script (p.ej. un checkout nuevo), se
@@ -103,6 +104,8 @@ def construir_storage() -> Storage:
         github_token=github_token,
         archive_repo=archive_repo,
         sync_enabled=bool(github_token),
+        # La venta se guarda al instante y se sube a GitHub sin trabar la pantalla.
+        publicar_en_segundo_plano=True,
     )
 
 
@@ -133,7 +136,9 @@ def sesion_es_valida(storage, sesion: dict) -> bool:
 # -------------------------------------------------------- estado/sesión
 @st.cache_resource(show_spinner=False)
 def _storage_singleton() -> Storage:
-    return construir_storage()
+    storage = construir_storage()
+    storage.al_guardar(avisar_guardado)  # «Cambio guardado» tras cada guardado
+    return storage
 
 
 def _hay_usuarios(storage) -> bool:
@@ -162,12 +167,12 @@ def _autorreparar_config(storage) -> None:
     st.session_state["_ot_config_revisada"] = True
     try:
         if claves_faltantes(storage):
-            with storage.transaction() as tx:
+            with storage.transaction(silencioso=True) as tx:
                 completar_config_faltante(tx)
         # Debe existir un maestro: si no, el primer administrador lo es.
         usuarios = storage.read_sheet(schema.USUARIOS)
         if not ((usuarios["rol"] == MAESTRO) & usuarios["activo"].astype(bool)).any():
-            with storage.transaction() as tx:
+            with storage.transaction(silencioso=True) as tx:
                 seguridad.asegurar_maestro(tx)
     except Exception as exc:  # nunca bloquear el arranque por esto
         mensaje_error_amable(exc, contexto="autorreparar_config")
@@ -331,6 +336,14 @@ def _render_app(storage, sesion: dict) -> None:
 
 # ----------------------------------------------------------------- main
 def main() -> None:
+    # «Cambio guardado»: los avisos de la corrida anterior (si la pantalla se
+    # recargó justo al guardar) y los de esta, al terminar.
+    mostrar_avisos()
+    _main()
+    mostrar_avisos()
+
+
+def _main() -> None:
     # Permite que `core.ui.inyectar_identidad_visual()` vuelva a pintar el
     # bloque `<style>` una vez en ESTE rerun (el DOM anterior ya no
     # existe) sin duplicarlo dentro del mismo rerun (ver su docstring).

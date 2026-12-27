@@ -33,6 +33,7 @@ from core.ui import (
     titulo_seccion,
 )
 from views import ViewContext
+from views.escaner import camara
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +169,9 @@ def _fila_producto(ctx: ViewContext, rol: str, fila, abierto, productos: pd.Data
 
 
 def _form_nuevo_producto(ctx: ViewContext, rol: str) -> None:
+    leido = camara("inv_nuevo", "📷 Leer el código del producto")
+    if leido:
+        st.session_state["ot_nuevo_codigo"] = leido
     with st.form("form_nuevo_producto"):
         nombre = st.text_input("Nombre *")
         c1, c2 = st.columns(2)
@@ -175,7 +179,7 @@ def _form_nuevo_producto(ctx: ViewContext, rol: str) -> None:
             categoria = st.text_input("Categoría")
             color = st.text_input("Color")
             talla_tamano = st.text_input("Talla / tamaño")
-            codigo_barras = st.text_input("Código de barras (opcional)")
+            codigo_barras = st.text_input("Código de barras (opcional)", key="ot_nuevo_codigo")
         with c2:
             costo = st.number_input("Costo", min_value=0, step=1000, format="%d")
             precio = st.number_input("Precio de venta", min_value=0, step=1000, format="%d")
@@ -233,6 +237,11 @@ def _form_editar_producto(ctx: ViewContext, rol: str, producto_id: str, producto
     def _texto_o_vacio(valor) -> str:
         return "" if pd.isna(valor) else str(valor)
 
+    clave_codigo = f"ot_editar_codigo_{producto_id}"
+    st.session_state.setdefault(clave_codigo, _texto_o_vacio(fila["codigo_barras"]))
+    leido = camara(f"inv_editar_{producto_id}", "📷 Leer el código del producto")
+    if leido:
+        st.session_state[clave_codigo] = leido
     with st.form(f"form_editar_{producto_id}"):
         nombre = st.text_input("Nombre", value=str(fila["nombre"]))
         c1, c2 = st.columns(2)
@@ -240,7 +249,7 @@ def _form_editar_producto(ctx: ViewContext, rol: str, producto_id: str, producto
             categoria = st.text_input("Categoría", value=_texto_o_vacio(fila["categoria"]))
             color = st.text_input("Color", value=_texto_o_vacio(fila["color"]))
             talla_tamano = st.text_input("Talla / tamaño", value=_texto_o_vacio(fila["talla_tamano"]))
-            codigo_barras = st.text_input("Código de barras", value=_texto_o_vacio(fila["codigo_barras"]))
+            codigo_barras = st.text_input("Código de barras", key=clave_codigo)
         with c2:
             costo = st.number_input("Costo", min_value=0, step=1000, value=int(fila["costo"] or 0), format="%d")
             precio = st.number_input("Precio de venta", min_value=0, step=1000, value=int(fila["precio"] or 0), format="%d")

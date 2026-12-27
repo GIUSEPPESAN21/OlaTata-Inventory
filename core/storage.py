@@ -26,10 +26,14 @@ Storage(...), .transaction(), .read_sheet(), .write_sheet(),
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import shutil
 import threading
+import time
+from collections import deque
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,10 +48,46 @@ from core.timeutil import now_utc, to_iso_utc
 GITHUB_API = "https://api.github.com"
 _PUT_RACE_RETRIES = 2
 _HTTP_TIMEOUT = 20
+# Lecturas de GitHub: (conectar, leer). Si GitHub no contesta rápido se reintenta en vez de esperar mucho.
+_GET_TIMEOUT = (6, 20)
+# Fallas pasajeras (red caída, 429, 5xx): hasta 3 intentos con espera creciente.
+_GET_REINTENTOS = 3
+_ESPERA_BASE = 0.4
+_ESTADOS_PASAJEROS = frozenset({429, 500, 502, 503, 504})
+_dormir = time.sleep  # punto de sustitución para las pruebas
+# Subida en segundo plano: tras una falla espera 2 s, 4 s, 8 s… hasta 60 s entre intentos.
+_ESPERA_FONDO_MIN = 2.0
+_ESPERA_FONDO_MAX = 60.0
 # Archivo "sidecar" junto al libro local: recuerda contra qué versión
 # remota (sha) se sincronizó por última vez la copia local y si quedaron
 # cambios locales sin publicar. Solo se usa con sync activo.
 _SIDECAR_SUFFIX = ".sync.json"
+
+
+def sha_de_git(contenido: bytes) -> str:
+    """Huella que GitHub le da a un archivo (blob de git). Sirve para saber si
+    la nube YA tiene estos bytes: un guardado cuya respuesta se perdió en la
+    red sí llegó, y no debe tomarse como conflicto."""
+    return hashlib.sha1(b"blob %d\0" % len(contenido) + contenido).hexdigest()
+
+
+def _get_con_reintentos(url: str, headers: dict[str, str]):
+    """`requests.get` que reintenta las fallas pasajeras. Lo que no es
+    pasajero (404, 401, 403...) vuelve de una vez para que quien llama decida."""
+    ultimo: Exception | None = None
+    for intento in range(_GET_REINTENTOS):
+        if intento:
+            _dormir(_ESPERA_BASE * (2 ** (intento - 1)))
+        try:
+            resp = requests.get(url, headers=headers, timeout=_GET_TIMEOUT)
+        except (requests.RequestException, OSError) as exc:
+            ultimo = exc
+            continue
+        if resp.status_code in _ESTADOS_PASAJEROS and intento < _GET_REINTENTOS - 1:
+            continue
+        return resp
+    assert ultimo is not None
+    raise ultimo
 
 
 class BaseDeDatosNoDisponibleError(Exception):
@@ -79,6 +119,7 @@ class Storage:
         github_token: str | None = None,
         archive_repo: str | None = None,
         sync_enabled: bool = True,
+        publicar_en_segundo_plano: bool = False,
     ) -> None:
         self.local_path = Path(local_path)
         self.github_repo = github_repo
@@ -96,6 +137,20 @@ class Storage:
         # Informativo para Ajustes; la protección real la da
         # `_known_remote_sha` en `_github_put`.
         self.sha_remoto_cargado: str | None = None
+        # Publicación en segundo plano (lo que usa la app en la nube): la venta
+        # queda guardada en el disco al instante y un hilo la sube a GitHub sin
+        # trabar la pantalla; si la red falla, reintenta solo con espera creciente.
+        self.publicar_en_segundo_plano = bool(publicar_en_segundo_plano and self.sync_enabled)
+        self._version_local = 0
+        self._version_publicada = 0
+        self._evento = threading.Event()
+        self._hilo: threading.Thread | None = None
+        # Huellas de lo que esta instancia intentó subir: si una respuesta se
+        # perdió pero el guardado llegó, la nube muestra una de estas huellas.
+        self._intentados: deque[str] = deque(maxlen=50)
+        # Avisos «Cambio guardado»: funciones que se llaman tras cada
+        # transacción confirmada (la app muestra el aviso en pantalla).
+        self._al_guardar: list[Callable[[], None]] = []
 
     # ------------------------------------------------------------- carga
     def _ensure_loaded(self) -> None:
@@ -113,6 +168,10 @@ class Storage:
         else:
             self._sheets = {name: pd.DataFrame(columns=schema.columnas(name)) for name in schema.SHEET_NAMES}
         self._loaded = True
+        if self.publicar_en_segundo_plano and self._sync.pendientes and not self._sync.en_conflicto:
+            # Quedaron cambios sin subir (p.ej. se abrió sin red): se suben solos.
+            self._version_local = max(self._version_local, self._version_publicada + 1)
+            self._despertar()
 
     def _cargar_desde_nube(self) -> None:
         """Trae `OLATATA_DB.xlsx` desde GitHub ANTES de leer el disco.
@@ -222,8 +281,21 @@ class Storage:
         return default if pd.isna(valor) else str(valor)
 
     # ------------------------------------------------------- transaccion
+    def al_guardar(self, funcion: Callable[[], None]) -> None:
+        """Registra una función que se llama tras cada transacción confirmada
+        (no silenciosa). Nunca debe tumbar una venta: sus errores se ignoran."""
+        if funcion not in self._al_guardar:
+            self._al_guardar.append(funcion)
+
+    def _avisar_guardado(self) -> None:
+        for funcion in list(self._al_guardar):
+            try:
+                funcion()
+            except Exception:  # noqa: BLE001 - un aviso nunca tumba lo ya guardado
+                pass
+
     @contextmanager
-    def transaction(self) -> Iterator["Storage"]:
+    def transaction(self, *, silencioso: bool = False) -> Iterator["Storage"]:
         """Sección crítica atómica. Al salir SIN excepción, persiste a
         disco de forma atómica y publica de forma síncrona a GitHub. Si
         hay excepción, descarta todo cambio (no queda nada a medias, R6).
@@ -251,6 +323,8 @@ class Storage:
                 raise
             finally:
                 self._in_transaction = False
+            if not silencioso:
+                self._avisar_guardado()
 
     def write_sheet(self, name: str, df: pd.DataFrame) -> None:
         if not self._in_transaction:
@@ -295,7 +369,12 @@ class Storage:
         self._write_local_atomic()
         if self.sync_enabled:
             self._escribir_sidecar(self._known_remote_sha, pendiente=True)
-            self._publish_to_github()
+            if self.publicar_en_segundo_plano:
+                self._version_local += 1
+                self._sync.pendientes = max(self._sync.pendientes, 1)
+                self._despertar()
+            else:
+                self._publish_to_github()
         else:
             self._sync.pendientes += 1
 
@@ -333,11 +412,80 @@ class Storage:
             self._sync.pendientes += 1
             return
         self._known_remote_sha = resultado.get("content", {}).get("sha")
+        self._version_publicada = self._version_local
         self._escribir_sidecar(self._known_remote_sha, pendiente=False)
         self._sync.pendientes = 0
         self._sync.en_conflicto = False
         self._sync.ultimo_error = None
         self._sync.ultimo_sync_utc = to_iso_utc(now_utc())
+
+    # ------------------------------------------- publicación en segundo plano
+    def _despertar(self) -> None:
+        if self._hilo is None or not self._hilo.is_alive():
+            self._hilo = threading.Thread(target=self._trabajar, name="olatata-publicar", daemon=True)
+            self._hilo.start()
+        self._evento.set()
+
+    def _trabajar(self) -> None:
+        """Sube a GitHub la última versión del disco. La red va FUERA del
+        lock: mientras sube, se puede seguir vendiendo (las ventas nuevas
+        se agrupan en la siguiente subida)."""
+        espera = 0.0
+        while True:
+            self._evento.wait(timeout=espera or None)
+            self._evento.clear()
+            with self._lock:
+                if self._sync.en_conflicto or self._version_publicada >= self._version_local:
+                    espera = 0.0
+                    continue
+                version = self._version_local
+                try:
+                    contenido = self.local_path.read_bytes()
+                except OSError as exc:
+                    self._sync.ultimo_error = f"No se pudo leer la copia local: {exc}"
+                    espera = min(max(espera * 2, _ESPERA_FONDO_MIN), _ESPERA_FONDO_MAX)
+                    continue
+                sha_esperado = self._known_remote_sha
+            try:
+                resultado = self._github_put(
+                    self.github_repo, self._remote_path(), contenido, sha_esperado=sha_esperado
+                )
+            except ConflictoDeSincronizacionError as exc:
+                with self._lock:
+                    self._sync.en_conflicto = True
+                    self._sync.ultimo_error = str(exc)
+                espera = 0.0
+                continue
+            except Exception as exc:  # noqa: BLE001 - red caída, GitHub caído: se reintenta solo
+                with self._lock:
+                    self._sync.ultimo_error = f"No se pudo subir a la nube; se reintenta solo. Detalle: {exc}"
+                espera = min(max(espera * 2, _ESPERA_FONDO_MIN), _ESPERA_FONDO_MAX)
+                continue
+            with self._lock:
+                self._known_remote_sha = resultado.get("content", {}).get("sha")
+                self._version_publicada = max(self._version_publicada, version)
+                al_dia = self._version_publicada >= self._version_local
+                self._escribir_sidecar(self._known_remote_sha, pendiente=not al_dia)
+                self._sync.en_conflicto = False
+                self._sync.ultimo_error = None
+                self._sync.ultimo_sync_utc = to_iso_utc(now_utc())
+                if al_dia:
+                    self._sync.pendientes = 0
+                else:
+                    self._evento.set()  # llegaron ventas mientras subía: otra vuelta
+            espera = 0.0
+
+    def esperar_publicacion(self, timeout: float = 20.0) -> bool:
+        """Espera a que la nube tenga la última versión. True si quedó al día."""
+        limite = time.monotonic() + timeout
+        while time.monotonic() < limite:
+            with self._lock:
+                if self._version_publicada >= self._version_local and not self._sync.pendientes:
+                    return True
+                if self._sync.en_conflicto:
+                    return False
+            time.sleep(0.02)
+        return False
 
     def _remote_path(self) -> str:
         return self.local_path.name
@@ -347,16 +495,27 @@ class Storage:
 
     def _github_get_sha(self, repo: str, path: str) -> str | None:
         url = f"{GITHUB_API}/repos/{repo}/contents/{path}"
-        resp = requests.get(url, headers=self._github_headers(), timeout=_HTTP_TIMEOUT)
+        resp = _get_con_reintentos(url, self._github_headers())
         if resp.status_code == 404:
             return None
         resp.raise_for_status()
         return resp.json().get("sha")
 
-    def _github_put(self, repo: str, path: str, contenido: bytes, intento: int = 0) -> dict:
+    def _github_put(
+        self, repo: str, path: str, contenido: bytes, intento: int = 0, sha_esperado: object = ...
+    ) -> dict:
         url = f"{GITHUB_API}/repos/{repo}/contents/{path}"
+        esperado = self._known_remote_sha if sha_esperado is ... else sha_esperado
         sha_actual = self._github_get_sha(repo, path)
-        if sha_actual != self._known_remote_sha:
+        propio = sha_de_git(contenido)
+        if sha_actual is not None and sha_actual == propio:
+            # La nube ya tiene exactamente estos bytes (un intento anterior sí llegó).
+            return {"content": {"sha": sha_actual}}
+        if sha_actual is not None and sha_actual != esperado and sha_actual in self._intentados:
+            # Lo que hay en la nube lo subió esta misma app (la respuesta se
+            # perdió en la red): no es un cambio de otra persona.
+            esperado = sha_actual
+        if sha_actual != esperado:
             # Incluye el caso `_known_remote_sha is None` con un remoto que
             # SÍ existe: nunca se sobrescribe una base que esta instancia no
             # descargó primero (antes eso borraba datos reales en la nube).
@@ -366,10 +525,11 @@ class Storage:
         payload = {"message": f"Actualiza {path} ({to_iso_utc(now_utc())})", "content": base64.b64encode(contenido).decode("ascii")}
         if sha_actual is not None:
             payload["sha"] = sha_actual
+        self._intentados.append(propio)
         resp = requests.put(url, headers=self._github_headers(), json=payload, timeout=_HTTP_TIMEOUT * 2)
         if resp.status_code in (409, 422):
             if intento < _PUT_RACE_RETRIES:
-                return self._github_put(repo, path, contenido, intento + 1)
+                return self._github_put(repo, path, contenido, intento + 1, sha_esperado=esperado)
             raise ConflictoDeSincronizacionError(f"GitHub rechazó la publicación de '{path}' tras {intento + 1} intentos.")
         resp.raise_for_status()
         return resp.json()
@@ -380,7 +540,7 @@ class Storage:
         archivos de hasta 1 MB; por encima de eso (un mes de alto volumen)
         se pide el contenido crudo con `Accept: application/vnd.github.raw`."""
         url = f"{GITHUB_API}/repos/{repo}/contents/{path}"
-        resp = requests.get(url, headers=self._github_headers(), timeout=_HTTP_TIMEOUT * 2)
+        resp = _get_con_reintentos(url, self._github_headers())
         if resp.status_code == 404:
             return None
         resp.raise_for_status()
@@ -389,7 +549,7 @@ class Storage:
         if datos.get("encoding") == "base64" and datos.get("content"):
             return base64.b64decode(datos["content"]), sha
         headers = dict(self._github_headers(), Accept="application/vnd.github.raw")
-        crudo = requests.get(url, headers=headers, timeout=_HTTP_TIMEOUT * 3)
+        crudo = _get_con_reintentos(url, headers)
         crudo.raise_for_status()
         return crudo.content, sha
 
@@ -400,6 +560,16 @@ class Storage:
     def sincronizar_ahora(self) -> SyncStatus:
         """Reintenta publicar la copia local si quedó pendiente (p.ej. tras
         una caída de red). No hace nada si hay un conflicto sin resolver."""
+        if self.publicar_en_segundo_plano:
+            with self._lock:
+                self._ensure_loaded()
+                if self._sync.en_conflicto or not self.local_path.exists():
+                    return self._sync
+                if self._sync.pendientes:
+                    self._version_local = max(self._version_local, self._version_publicada + 1)
+            self._despertar()
+            self.esperar_publicacion()
+            return self._sync
         with self._lock:
             self._ensure_loaded()
             if self.sync_enabled and not self._sync.en_conflicto and self.local_path.exists():
@@ -416,6 +586,7 @@ class Storage:
                 shutil.copyfile(self.local_path, respaldo)
             self._escribir_sidecar(None, pendiente=False)
             self._sync = SyncStatus()
+            self._version_publicada = self._version_local  # lo local se descarta: no hay nada que subir
             self._loaded = False
             self._sheets = {}
             self._ensure_loaded()
@@ -433,8 +604,14 @@ class Storage:
             self._sync.en_conflicto = False
             if not self.local_path.exists():
                 self._write_local_atomic()
-            self._publish_to_github()
-            return self._sync
+            if not self.publicar_en_segundo_plano:
+                self._publish_to_github()
+                return self._sync
+            self._version_local = max(self._version_local, self._version_publicada + 1)
+            self._sync.pendientes = max(self._sync.pendientes, 1)
+        self._despertar()
+        self.esperar_publicacion()
+        return self._sync
 
     # ------------------------------------------------ cliente de Archive
     def archive_get_bytes(self, path: str) -> bytes | None:

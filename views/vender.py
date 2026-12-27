@@ -39,6 +39,8 @@ from core.ui import (
     titulo_seccion,
 )
 from views import ViewContext
+from views.avisos import avisar
+from views.escaner import camara
 
 _METODOS_LABEL = {
     "efectivo": "Efectivo",
@@ -211,8 +213,22 @@ def render(ctx: ViewContext) -> None:
         _panel_resumen(ctx)
 
 
+def _leido_con_camara(productos_activos, codigo: str) -> None:
+    """Código leído con la cámara del celular: si es de un producto, se agrega a la venta."""
+    fila = producto_por_codigo(productos_activos, codigo)
+    if fila is None:
+        st.warning(f"El código {codigo} no es de ningún producto activo. Revísalo en Inventario.",
+                   icon=":material/barcode_reader:")
+        return
+    _cb_agregar_producto(fila)
+    avisar(f"Agregado: {fila['nombre']}", icono=":material/add_shopping_cart:")
+
+
 def _panel_busqueda(productos_activos, stock: dict, sin_stock_permitido: bool) -> None:
     with card(acento="superior", key="ot-card-vender-buscar"):
+        leido = camara("vender", "📷 Escanear producto")
+        if leido:
+            _leido_con_camara(productos_activos, leido)
         st.text_input(
             "Buscar por nombre, código o escanear",
             key="vender_q",
@@ -472,7 +488,9 @@ def _mostrar_recibo(ctx: ViewContext) -> None:
     estado_sync = ctx.storage.sync_status()
     # Solo aplica con la base en la nube activa: en modo local `pendientes`
     # cuenta cada guardado y el aviso salía siempre (falso positivo).
-    if getattr(ctx.storage, "sync_enabled", False) and estado_sync.pendientes > 0:
+    # Con la subida en segundo plano, «pendiente» es normal durante un segundo:
+    # solo se avisa si de verdad no se pudo subir (sin red).
+    if getattr(ctx.storage, "sync_enabled", False) and estado_sync.pendientes > 0 and estado_sync.ultimo_error:
         st.warning(
             "La venta quedó guardada de forma segura, pero todavía no se publicó en la nube. "
             "Se reintentará automáticamente."

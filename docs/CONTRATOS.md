@@ -74,7 +74,21 @@ storage.resolver_conflicto_usar_nube() -> SyncStatus   # recarga GitHub, respald
 storage.resolver_conflicto_conservar_local() -> SyncStatus  # publica la local encima
 storage.sha_remoto_cargado: str | None                 # informativo
 BaseDeDatosNoDisponibleError                           # sin red y sin copia local
+
+# Agregado (2026-12-27, rama claude/fluidez-y-guardado) — compatibles hacia atrás:
+Storage(..., publicar_en_segundo_plano=False)          # True en la app: sube a GitHub en un hilo
+with storage.transaction(silencioso=False) as tx: ...  # silencioso=True: sin aviso «Cambio guardado»
+storage.al_guardar(funcion)                            # se llama tras cada transacción confirmada
+storage.esperar_publicacion(timeout=20.0) -> bool      # True si la nube quedó al día
+sha_de_git(contenido: bytes) -> str                    # huella de GitHub (detecta guardados que sí llegaron)
 ```
+
+Con `publicar_en_segundo_plano=True` la transacción escribe el disco al
+instante y un hilo sube la última versión (las ventas seguidas se agrupan);
+la red va fuera del lock, así que vender nunca espera a GitHub. Si la subida
+falla, reintenta sola (2 s, 4 s… hasta 60 s). Si una respuesta de GitHub se
+pierde pero el guardado llegó, la huella de git lo reconoce y no se marca
+conflicto. Las lecturas reintentan 3 veces ante fallas pasajeras (red, 429, 5xx).
 
 Las tres operaciones de sincronía NO revalidan permisos (capa de datos):
 la UI debe llamarlas a través de `core/sincronizacion.py`

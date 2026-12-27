@@ -297,6 +297,29 @@ de la fecha.
 - `tests/test_pagina_pagos.py` cubre las dos sedes y verifica que la llave
   y el titular de una no aparezcan en la otra.
 
+## Fluidez, aviso «Cambio guardado» y escáner con la cámara (2026-12-27, rama `claude/fluidez-y-guardado`, sin publicar)
+
+- **Vender ya no espera a GitHub**: la venta se guarda en el disco al instante y
+  un hilo la sube a la nube (`Storage(publicar_en_segundo_plano=True)`). Antes
+  cada venta esperaba dos llamadas a GitHub (hasta 60 s si la red estaba lenta).
+  Varias ventas seguidas se suben juntas.
+- **Reintento automático de verdad**: si se cae internet, la subida reintenta
+  sola (2 s, 4 s… hasta 60 s) hasta que vuelva; antes solo se reintentaba con
+  la siguiente venta o con «Sincronizar ahora». Las lecturas reintentan 3 veces
+  ante fallas pasajeras.
+- **Sin falsos conflictos**: si GitHub guardó pero la respuesta se perdió en la
+  red, la huella del archivo lo reconoce y ya no aparece «Conflicto de
+  sincronización» (que dejaba la app esperando al administrador).
+- **Aviso «Cambio guardado»** en pantalla tras cada guardado (venta, producto,
+  inventario, cuadre, ajustes, usuarios). El registro de ingreso y la
+  autorreparación de la configuración no muestran aviso.
+- **Escáner con la cámara del celular** (el mismo de SAVA Stock, @zxing/library,
+  sin internet, la imagen no sale del teléfono) en Vender, Crear producto y
+  Editar producto. Lee las etiquetas internas Code 128 «20xxxxxx» y los EAN/UPC
+  de proveedor.
+- El aviso «todavía no se publicó en la nube» del recibo solo sale si de verdad
+  no hay conexión.
+
 ---
 
 Nota: esta documentación (README, DEPLOY, MANUAL_USUARIO,

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escáner de códigos de barras</title>
+<!-- Componente de SAVA: lee códigos de barras con la cámara del celular, sin IA y sin enviar imágenes.
+     Decodificador: @zxing/library 0.23.0 (Apache-2.0), copiado en esta carpeta; nada se carga de internet. -->
+<style id="paleta"></style>
+<style>
+  html, body { margin: 0; padding: 0; font-family: "Inter", "Source Sans Pro", system-ui, sans-serif;
+    background: transparent; color: var(--sb-tinta); }
+  .caja { border: 1px solid var(--sb-linea); border-radius: 14px; padding: .7rem; background: var(--sb-fondo); }
+  .fila { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; font-size: 1rem; min-height: 2.9rem; padding: 0 1.1rem; border-radius: 10px;
+    border: 1px solid var(--sb-primario); cursor: pointer; }
+  button.primario { background: var(--sb-primario); color: var(--sb-fondo); font-weight: 600; }
+  button.secundario { background: var(--sb-fondo); color: var(--sb-oscuro); }
+  button:disabled { opacity: .45; cursor: default; }
+  .visor { position: relative; margin-top: .6rem; border-radius: 12px; overflow: hidden; background: var(--sb-tinta);
+    display: none; }
+  .visor.activo { display: block; }
+  video { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+  .guia { position: absolute; left: 8%; right: 8%; top: 38%; height: 24%; border: 3px solid var(--sb-suave);
+    border-radius: 10px; pointer-events: none; }
+  .msg { margin: .55rem 0 0 0; font-size: .98rem; line-height: 1.35; }
+  .msg.error { color: var(--sb-oscuro); font-weight: 600; }
+  .leido { font-size: 1.15rem; font-weight: 700; color: var(--sb-oscuro); letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<div class="caja">
+  <div class="fila">
+    <button id="abrir" class="primario" type="button">📷 Escanear con la cámara</button>
+    <button id="cerrar" class="secundario" type="button" hidden>Cerrar cámara</button>
+  </div>
+  <div id="visor" class="visor"><video id="video" playsinline muted autoplay></video><div class="guia"></div></div>
+  <p id="msg" class="msg">Apunta la cámara de atrás al código de barras. La imagen no sale del celular.</p>
+</div>
+<canvas id="lienzo" hidden></canvas>
+<script src="zxing-library-0.23.0.min.js"></script>
+<script src="escaner.js"></script>
+</body>
+</html>
