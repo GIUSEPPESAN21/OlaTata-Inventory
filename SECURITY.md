@@ -61,7 +61,7 @@ Si encuentras una falla, no abras un issue público. Escríbenos por WhatsApp a 
 
 ## Cámara y códigos de barras
 
-- El permiso de la cámara lo pide el navegador y solo se usa cuando la persona toca «Escanear». La imagen se decodifica
+- El permiso de la cámara lo pide el navegador y solo se usa cuando la persona toca «Escanear con la cámara». La imagen se decodifica
   en el mismo celular; al servidor solo llega el texto del código (máximo 40 caracteres, `core/escaneo_camara.py`). No
   se graba ni se guarda ninguna imagen. Componente `@zxing/library` 0.23.0 (Apache-2.0) copiado en el repositorio, sin
   CDN; ver `THIRD_PARTY_LICENSES.md`.
