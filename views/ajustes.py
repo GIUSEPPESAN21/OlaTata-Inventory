@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from core import auth, inicio_produccion, schema, seguridad
+from core import sesion as ficha_sesion
 from core.excel_safe import TextoInvalidoError, excel_safe
 from core.permissions import MAESTRO, PermisoDenegadoError, nombre_rol, requerir, tiene_capacidad
 from core.sincronizacion import (
@@ -124,16 +125,17 @@ def _tab_negocio(ctx: ViewContext) -> None:
                 options=sorted(schema.METODOS_PAGO),
                 default=metodos_seleccionados,
             )
-            try:
-                minutos_valor_inicial = int(minutos_actual)
-            except (TypeError, ValueError):
-                minutos_valor_inicial = auth.SESION_MINUTOS_DEFAULT
+            # 480 (el defecto viejo de 8 h) o un valor inválido se muestran como 720 (12 h).
+            minutos_valor_inicial = ficha_sesion.minutos_inactividad(minutos_actual)
             minutos = st.number_input(
                 "Minutos de inactividad antes de cerrar sesión",
-                min_value=5,
-                max_value=24 * 60,
+                min_value=ficha_sesion.MINUTOS_MINIMO,
+                max_value=ficha_sesion.MINUTOS_DEFAULT,
                 value=minutos_valor_inicial,
                 step=5,
+                help="Por defecto 720 minutos (12 horas). La sesión se mantiene aunque recarguen la página y se "
+                "cierra sola a las 12 horas de haber entrado, aunque la estén usando. Un valor menor la cierra "
+                "antes si nadie la usa.",
             )
             guardar = st.form_submit_button("Guardar", use_container_width=True, type="primary", icon=":material/save:")
 

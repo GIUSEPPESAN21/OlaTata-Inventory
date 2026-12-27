@@ -19,7 +19,7 @@ from core.timeutil import now_utc, to_iso_utc
 
 MAX_INTENTOS = 5
 BLOQUEO_SEGUNDOS = 15 * 60
-SESION_MINUTOS_DEFAULT = 8 * 60
+SESION_MINUTOS_DEFAULT = 12 * 60  # 12 horas sin uso (antes 8); ver core/sesion.py
 
 __all__ = [
     "Usuario",

@@ -91,7 +91,8 @@ En el menú lateral entra a **Ajustes**. Tiene 6 pestañas:
 
 - **Negocio**: nombre del negocio, teléfono de WhatsApp para recibos,
   mensaje del recibo, categorías de producto y métodos de pago activos,
-  y los minutos de inactividad antes de cerrar sesión automáticamente.
+  y los minutos de inactividad antes de cerrar sesión automáticamente (por defecto 720, es decir 12 horas).
+  La sesión aguanta recargar la página y se cierra sola a las 12 horas de haber entrado.
 - **Usuarios**: crea cuentas nuevas (nombre, usuario, rol
   Administrador/Vendedor y una clave temporal generada o propia — la
   persona debe cambiarla al ingresar por primera vez). También puedes

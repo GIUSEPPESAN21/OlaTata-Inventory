@@ -12,7 +12,10 @@ Flujo (§6, §10):
 2. Si no hay sesión válida en `st.session_state` -> login.
 3. `core.auth.validar_sesion` se revalida en CADA rerun (expira por
    inactividad o si cambió el `session_epoch`, p.ej. tras un cambio de
-   clave en otra pestaña) -> si es inválida, fuerza logout.
+   clave en otra pestaña) -> si es inválida, fuerza logout. La sesión
+   dura hasta 12 horas y sobrevive a recargar la página: al entrar se
+   guarda una ficha firmada en una cookie (`core.sesion`) y, si la
+   pestaña perdió su sesión, se retoma desde esa ficha.
 4. Si la sesión es válida pero `must_change_password` -> cambio forzado.
 5. En otro caso, pinta el menú lateral (máx. 5, filtrado por rol vía
    `vistas_visibles_para_rol`) y renderiza la vista seleccionada.
@@ -21,10 +24,12 @@ from __future__ import annotations
 
 import html
 import importlib
+from datetime import datetime, timezone
 
 import streamlit as st
 
 from core import auth, schema, seguridad
+from core import sesion as ficha_sesion
 from core.config import DEFAULT_DB_PATH, safe_secret
 from core.config_inicial import claves_faltantes, completar_config_faltante
 from core.demo_mode import demo_activo, render_aviso_datos_prueba
@@ -112,13 +117,9 @@ def construir_storage() -> Storage:
 def sesion_es_valida(storage, sesion: dict) -> bool:
     """Envoltorio de `core.auth.validar_sesion` sobre el diccionario de
     sesión guardado en `st.session_state`. Lee `config.sesion_minutos`
-    (editable desde Ajustes) si está configurado; si no, usa el defecto
-    de `core.auth.SESION_MINUTOS_DEFAULT`."""
-    try:
-        minutos_config = storage.get_config("sesion_minutos")
-        minutos_inactividad = int(minutos_config) if minutos_config else None
-    except Exception:
-        minutos_inactividad = None
+    (editable desde Ajustes) con `core.sesion.minutos_inactividad`: vacío
+    o el defecto viejo (480) cuentan como 12 horas; otro valor se respeta."""
+    minutos_inactividad = _minutos_inactividad(storage)
     if seguridad.sesion_excede_maximo(sesion.get("inicio_utc")):
         return False  # duración máxima absoluta, aunque haya actividad
     try:
@@ -145,12 +146,119 @@ def _hay_usuarios(storage) -> bool:
     return not storage.read_sheet(schema.USUARIOS).empty
 
 
+def _minutos_inactividad(storage) -> int:
+    try:
+        return ficha_sesion.minutos_inactividad(storage.get_config("sesion_minutos"))
+    except Exception:
+        return ficha_sesion.MINUTOS_DEFAULT
+
+
 def _sesion_actual() -> dict | None:
     return st.session_state.get("sesion")
 
 
+# ------------------------------------------- sesión de 12 h en una cookie
+@st.cache_resource(show_spinner=False)
+def _registro_fichas() -> ficha_sesion.Registro:
+    """Fichas anuladas con «Cerrar sesión» y último uso de cada una (para todas las pestañas del servidor)."""
+    return ficha_sesion.Registro()
+
+
+@st.cache_resource(show_spinner=False)
+def _secreto_al_azar() -> bytes:
+    import secrets
+
+    return secrets.token_bytes(32)
+
+
+def _secreto_firma() -> bytes:
+    """Llave de las fichas: sale de los secrets del servidor; sin secrets (local), una al azar por proceso."""
+    partes = (safe_secret("SESION_SECRETO"), safe_secret("GITHUB_TOKEN"))
+    return ficha_sesion.secreto_desde(*partes) or _secreto_al_azar()
+
+
+def _cookie_oculta(script: str) -> None:
+    """Script de la cookie en un contenedor invisible (no ocupa espacio en la pantalla)."""
+    with st.container(key="ot-cookie-sesion"):
+        st.html("<style>.st-key-ot-cookie-sesion{display:none!important}</style>" + script,
+                unsafe_allow_javascript=True)
+
+
+def _fila_usuario(storage, usuario_id: str) -> dict | None:
+    df = storage.read_sheet(schema.USUARIOS)
+    fila = df[df["id"] == usuario_id]
+    return None if fila.empty else fila.iloc[0].to_dict()
+
+
+def _emitir_ficha(storage, sesion: dict) -> None:
+    """Recién entró: guarda en el navegador la ficha firmada para que la sesión aguante recargar la página."""
+    if st.session_state.get("_ficha_sesion") is not None:
+        return
+    try:
+        fila = _fila_usuario(storage, sesion["usuario_id"])
+        if not fila:
+            return
+        ficha = ficha_sesion.nueva(sesion["usuario_id"], sesion["rol"], sesion["session_epoch"],
+                                   str(fila.get("password_hash") or ""), _segundos_desde_inicio(sesion))
+        token = ficha_sesion.firmar(ficha, _secreto_firma())
+    except Exception as exc:  # sin cookie la sesión sigue igual, solo no aguanta recargar
+        mensaje_error_amable(exc, contexto="ficha_sesion")
+        return
+    st.session_state["_ficha_sesion"] = ficha
+    _cookie_oculta(ficha_sesion.script_guardar(token, ficha_sesion.segundos_restantes(ficha, _ahora())))
+
+
+def _ahora() -> int:
+    return int(now_utc().timestamp())
+
+
+def _segundos_desde_inicio(sesion: dict) -> int:
+    try:
+        return int(parse_iso_utc(sesion["inicio_utc"]).timestamp())
+    except Exception:
+        return _ahora()
+
+
+def _restaurar_sesion(storage) -> dict | None:
+    """La pestaña perdió su sesión (recargó, cerró la pestaña, se reconectó): la retoma desde la cookie si sirve."""
+    try:
+        token = st.context.cookies.get(ficha_sesion.NOMBRE_COOKIE)
+    except Exception:  # noqa: BLE001 - sin contexto de navegador (pruebas)
+        return None
+    if not token:
+        return None
+    ahora = _ahora()
+    try:
+        ficha = ficha_sesion.validar(token, _secreto_firma(), _registro_fichas(),
+                                     lambda uid: _fila_usuario(storage, uid), ahora,
+                                     _minutos_inactividad(storage))
+        fila = _fila_usuario(storage, ficha.usuario_id) if ficha else None
+    except Exception as exc:  # una cookie rara nunca tumba la pantalla: se pide entrar de nuevo
+        mensaje_error_amable(exc, contexto="restaurar_sesion")
+        return None
+    if ficha is None or not fila:
+        st.session_state["_borrar_cookie"] = True
+        return None
+    st.session_state["_ficha_sesion"] = ficha
+    return {
+        "usuario_id": ficha.usuario_id,
+        "nombre": str(fila["nombre"]),
+        "usuario": str(fila["usuario"]),
+        "rol": ficha.rol,
+        "session_epoch": ficha.epoch,
+        "must_change_password": bool(fila["must_change_password"]),
+        "ultima_actividad_utc": to_iso_utc(now_utc()),
+        "inicio_utc": to_iso_utc(datetime.fromtimestamp(ficha.inicio, tz=timezone.utc)),
+    }
+
+
 def _cerrar_sesion() -> None:
+    """Cierra la sesión: anula la ficha en el servidor (aunque el navegador la conserve) y borra la cookie."""
     st.session_state.pop("sesion", None)
+    ficha = st.session_state.pop("_ficha_sesion", None)
+    if ficha is not None:
+        _registro_fichas().anular(ficha)
+    st.session_state["_borrar_cookie"] = True
 
 
 def _tocar_actividad(sesion: dict) -> None:
@@ -365,10 +473,16 @@ def _main() -> None:
     if hay_usuarios:
         _autorreparar_config(storage)
     sesion = _sesion_actual()
+    if sesion is None and hay_usuarios:
+        sesion = _restaurar_sesion(storage)  # recargó la página: sigue adentro sin volver a escribir la clave
+        if sesion is not None:
+            st.session_state["sesion"] = sesion
     sesion_valida = sesion is not None and sesion_es_valida(storage, sesion)
     if sesion is not None and not sesion_valida:
         _cerrar_sesion()
         sesion = None
+    if st.session_state.pop("_borrar_cookie", False):
+        _cookie_oculta(ficha_sesion.script_borrar())
 
     must_change_password = bool(sesion["must_change_password"]) if sesion_valida and sesion else False
 
@@ -391,6 +505,10 @@ def _main() -> None:
         return
 
     _tocar_actividad(sesion)
+    _emitir_ficha(storage, sesion)
+    ficha_actual = st.session_state.get("_ficha_sesion")
+    if ficha_actual is not None:
+        _registro_fichas().tocar(ficha_actual, _ahora())
 
     if pantalla == "cambiar_password":
         _vista_cambiar_password(storage, sesion)

@@ -110,7 +110,7 @@ def test_sesion_es_valida_rechaza_por_inactividad(storage):
 
 def test_sesion_es_valida_respeta_sesion_minutos_configurado(storage):
     """§6: `config.sesion_minutos` debe poder acortar la expiración por
-    inactividad por debajo del defecto de 8 horas."""
+    inactividad por debajo del defecto de 12 horas."""
     uid = _crear_admin(storage)
     with storage.transaction() as tx:
         tx.set_config("sesion_minutos", "10")
@@ -123,6 +123,23 @@ def test_sesion_es_valida_respeta_sesion_minutos_configurado(storage):
     assert app.sesion_es_valida(storage, sesion) is False
 
 
+def test_sesion_minutos_480_guardado_en_la_base_cuenta_como_12_horas(storage):
+    """Las bases ya tienen `sesion_minutos = "480"` (el defecto viejo de 8 h): se toma como 12 horas."""
+    uid = _crear_admin(storage)
+    with storage.transaction() as tx:
+        tx.set_config("sesion_minutos", "480")
+    ahora = now_utc()
+    sesion = {
+        "usuario_id": uid,
+        "session_epoch": 1,
+        "ultima_actividad_utc": to_iso_utc(ahora - timedelta(hours=9)),
+        "inicio_utc": to_iso_utc(ahora - timedelta(hours=10)),
+    }
+    assert app.sesion_es_valida(storage, sesion) is True
+    sesion["inicio_utc"] = to_iso_utc(ahora - timedelta(hours=12, minutes=5))
+    assert app.sesion_es_valida(storage, sesion) is False  # máximo absoluto de 12 horas
+
+
 def test_sesion_es_valida_falsa_si_falta_una_clave(storage):
     # dict de sesión corrupto/incompleto: nunca debe lanzar, solo rechazar
     assert app.sesion_es_valida(storage, {}) is False
@@ -133,3 +150,30 @@ def test_construir_storage_sync_enabled_apagado_sin_token(monkeypatch):
     monkeypatch.delenv("GITHUB_REPO", raising=False)
     storage = app.construir_storage()
     assert storage.sync_enabled is False
+
+
+# ------------------------------------------- ficha de 12 h en la cookie (core.sesion)
+def test_ficha_de_la_cookie_con_la_fila_real_y_cambio_de_clave(storage):
+    """La ficha se valida contra la fila real de `usuarios`: sirve hasta que cambian la clave (sube el epoch)."""
+    from core import sesion as ficha_sesion
+
+    uid = _crear_admin(storage)
+    secreto = ficha_sesion.secreto_desde("prueba")
+    fila = app._fila_usuario(storage, uid)
+    ahora = int(now_utc().timestamp())
+    ficha = ficha_sesion.nueva(uid, "admin", int(fila["session_epoch"]), str(fila["password_hash"]), ahora)
+    token = ficha_sesion.firmar(ficha, secreto)
+    registro = ficha_sesion.Registro()
+
+    def cuenta(usuario_id):
+        return app._fila_usuario(storage, usuario_id)
+
+    assert ficha_sesion.validar(token, secreto, registro, cuenta, ahora + 60) == ficha
+    assert app._fila_usuario(storage, "U-no-existe") is None
+    with storage.transaction() as tx:
+        auth.cambiar_password(tx, uid, "NuevaClave999", rol_llamador="admin", llamador_id=uid)
+    assert ficha_sesion.validar(token, secreto, registro, cuenta, ahora + 120) is None
+
+
+def test_restaurar_sesion_sin_navegador_no_truena(storage):
+    assert app._restaurar_sesion(storage) is None

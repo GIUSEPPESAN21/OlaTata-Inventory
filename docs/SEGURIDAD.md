@@ -9,7 +9,7 @@ Qué protege la app, cómo, y qué le toca hacer al dueño. Revisión del
 |---|---|---|
 | Adivinar claves (fuerza bruta) | bcrypt; bloqueo de 15 min tras 5 fallos por usuario; **pausa creciente** (1, 2, 4, 8 s) por sesión del navegador; mensaje genérico que no revela si el usuario existe; tiempo de respuesta igualado | `core/auth.py`, `core/seguridad.py`, `views/login.py` |
 | Claves débiles | Mínimo **10** caracteres, letras y números, no comunes, sin el usuario ni el nombre. Claves temporales aleatorias (`secrets`) que siempre cumplen | `core/seguridad.py` |
-| Sesión robada u olvidada abierta | Expira por inactividad (configurable) y a las **12 h** aunque haya actividad; se revoca al cambiar o restablecer la clave y al desactivar la cuenta | `app.py`, `core/auth.py` |
+| Sesión robada u olvidada abierta | Dura hasta **12 h** desde que entró, aunque haya actividad, y aguanta recargar la página con una ficha firmada (HMAC) en cookie `SameSite=Lax`/`Secure`, sin la clave; sin uso, vence según Ajustes (12 h por defecto); «Cerrar sesión» la anula en el servidor; se revoca al cambiar o restablecer la clave, al desactivar la cuenta o cambiarle el perfil | `app.py`, `core/auth.py`, `core/sesion.py` |
 | Clave olvidada / empleado que se va | **Restablecer clave** (admin): temporal nueva, cambio obligatorio, cierra todas sus sesiones. Desactivar cuenta: efecto inmediato | Ajustes → Usuarios |
 | Abuso de un administrador sobre el dueño | Rol **maestro** único: ningún admin puede desactivarlo, restablecer su clave ni editarlo; solo el maestro edita usuarios y ventas | `core/permissions.py`, `core/seguridad.py` |
 | Quedarse fuera del sistema | No se puede desactivar la propia cuenta ni al último administrador activo | `core/seguridad.py` |

@@ -47,7 +47,7 @@ VALORES_CONFIG_INICIALES: dict[str, str] = {
     "negocio_mensaje_recibo": MENSAJE_RECIBO,
     "negocio_categorias": _SEP.join(CATEGORIAS_INICIALES),
     "negocio_metodos_pago_activos": _SEP.join(sorted(schema.METODOS_PAGO)),
-    "sesion_minutos": "480",
+    "sesion_minutos": "720",
     "permitir_vender_sin_stock": "false",
     "instagram": "@olatata_1",
     "ciudades": "Buga, Tuluá",

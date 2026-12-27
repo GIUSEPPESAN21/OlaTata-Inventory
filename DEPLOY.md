@@ -28,7 +28,11 @@ archivo está en `.gitignore`, nunca se sube) y completa:
 GITHUB_TOKEN = "github_pat_xxx..."
 GITHUB_REPO = "GIUSEPPESAN21/OlaTata-Database"
 GITHUB_REPO_ARCHIVE = "GIUSEPPESAN21/OlaTata-Archive"
+SESION_SECRETO = "cambia-esto"   # opcional: firma las sesiones de 12 horas (texto largo al azar)
 ```
+
+`SESION_SECRETO` es opcional: sin él, la firma de las sesiones sale de `GITHUB_TOKEN`. Si se cambia (o se
+cambia el token), las sesiones abiertas se cierran y cada persona vuelve a entrar una vez.
 
 En Streamlit Community Cloud, estos mismos valores se pegan en
 **App settings → Secrets**, no en un archivo del repo.
