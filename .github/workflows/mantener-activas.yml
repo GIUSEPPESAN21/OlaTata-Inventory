@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar navegador
+        # continue-on-error: si algo falla, queda como aviso en la corrida y no llega correo
+        # de "Run failed" (pedido de Joseph, 27 dic 2026). Los otros robots cubren la visita.
+        continue-on-error: true
         run: |
           pip install playwright==1.49.1
           # Hasta 3 intentos: si un espejo de apt falla un momento, no se pierde la corrida
@@ -40,6 +43,9 @@ jobs:
           done
           exit 1
       - name: Despertar apps y verificar páginas de pago
+        # El script deja las fallas como avisos en el resumen de la corrida y termina en 0;
+        # continue-on-error cubre además un fallo del propio navegador.
+        continue-on-error: true
         run: python tools/despertar_apps.py
       - name: Evitar que GitHub desactive este robot
         # GitHub desactiva los flujos programados tras 60 días sin commits en el repo.
@@ -66,6 +72,8 @@ jobs:
       - name: Esperar 3 horas
         run: sleep 10800
       - name: Lanzar la siguiente corrida (si nadie más lo hizo)
+        # Si la API de GitHub falla, el cron y los otros robots siguen; no vale un correo.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

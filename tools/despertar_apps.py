@@ -2,13 +2,18 @@
 
 Streamlit duerme las apps sin tráfico durante 12 horas. Este script las abre en
 un navegador real (cuenta como visita), toca "Yes, get this app back up!" si
-están dormidas y comprueba que cada página de pago cargue. Termina con error
-si algo falla, para que GitHub avise por correo.
+están dormidas y comprueba que cada página de pago cargue.
 
-Si una app no arranca, se reintenta una vez al final antes de marcarla como falla.
+Si una app o una página falla, se reintenta una vez al final antes de marcarla como falla.
+
+Dentro de GitHub Actions una falla NO pone la corrida en rojo (Joseph pidió el
+27 dic 2026 no recibir correos de "Run failed"): queda como aviso amarillo en la
+corrida y en su resumen, en la pestaña Actions del repo. Los otros robots de
+respaldo siguen despertando las apps. Fuera de GitHub termina con error (código 1).
 
 Uso:  python tools/despertar_apps.py
 """
+import os
 import sys
 import time
 
@@ -24,6 +29,8 @@ APPS = [
     "https://sava-basic.streamlit.app/",
     "https://sava-stock.streamlit.app/",
     "https://sava-stock-licencia.streamlit.app/",
+    # Programa de fidelización de clientes (puntos y premios)
+    "https://sava-fidelizacion.streamlit.app/",
 ]
 
 PAGINAS_DE_PAGO = [
@@ -35,14 +42,13 @@ PAGINAS_DE_PAGO = [
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-forromotos.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-almacenadictos.html",
+    "https://savasoftware.streamlit.app/~/+/app/static/pagar-aromaimperial.html",
     "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
 ]
 
 PAGINAS_DEMO = [
     ("https://savasoftware.streamlit.app/~/+/app/static/demo-redwings.html", "Red Wings"),
-    ("https://savasoftware.streamlit.app/~/+/app/static/demo-cafe-cero.html", "Café Cero"),
-    ("https://savasoftware.streamlit.app/~/+/app/static/demo-cheese-house.html", "The Cheese House"),
-    ("https://savasoftware.streamlit.app/~/+/app/static/demo-zonatech.html", "ZonaTech"),
+    ("https://savasoftware.streamlit.app/~/+/app/static/demo-mebelt.html", "Mebelt"),
 ]
 
 # Herramientas que un cliente usa a diario (no son públicas, pero si fallan el local se detiene)
@@ -52,6 +58,7 @@ PAGINAS_INTERNAS = [
 
 TEXTO_BOTON = "get this app back up"
 ESPERA_MAX = 240  # segundos para que una app termine de arrancar
+PAUSA_REINTENTO_MS = 30_000  # antes de reintentar páginas que fallaron (un tropiezo pasajero de Streamlit)
 
 
 def boton_despertar(page):
@@ -127,27 +134,68 @@ def pagina_ok(page, url, texto_esperado="Bre-B"):
     return True, "ok"
 
 
+def revisar_paginas(page, paginas, revisar_fn=None, pausa_ms=PAUSA_REINTENTO_MS):
+    """Revisa cada (url, texto); las que fallan se reintentan una vez tras una pausa.
+
+    Devuelve la lista de (url, motivo) que fallaron también en el reintento.
+    """
+    revisar_fn = revisar_fn or pagina_ok
+    pendientes = []
+    for url, texto in paginas:
+        ok, motivo = revisar_fn(page, url, texto)
+        print(("OK   " if ok else "FALLA"), url, "-", motivo)
+        if not ok:
+            pendientes.append((url, texto))
+    if pendientes and page is not None:
+        page.wait_for_timeout(pausa_ms)
+    fallas = []
+    for url, texto in pendientes:
+        ok, motivo = revisar_fn(page, url, texto)
+        print("Reintento", ("OK   " if ok else "FALLA"), url, "-", motivo)
+        if not ok:
+            fallas.append((url, motivo))
+    return fallas
+
+
+def reportar(fallas, entorno=None):
+    """Avisa las fallas y devuelve el código de salida.
+
+    En GitHub Actions devuelve 0 (sin correo de "Run failed") y deja cada falla como
+    aviso (::warning::) y en el resumen de la corrida. Fuera de GitHub devuelve 1.
+    """
+    entorno = os.environ if entorno is None else entorno
+    en_github = entorno.get("GITHUB_ACTIONS") == "true"
+    resumen = entorno.get("GITHUB_STEP_SUMMARY")
+    if not fallas:
+        print("\nTodo activo.")
+        if resumen:
+            with open(resumen, "a", encoding="utf-8") as f:
+                f.write("### Robot de apps: todo activo\n")
+        return 0
+    print("\nFallaron:", *(f"{u} ({m})" for u, m in fallas), sep="\n  ")
+    if not en_github:
+        return 1
+    for url, motivo in fallas:
+        print(f"::warning title=Robot de apps: falla::{url} - {motivo}")
+    if resumen:
+        with open(resumen, "a", encoding="utf-8") as f:
+            f.write("### Robot de apps: fallaron estas direcciones\n\n")
+            f.write("Los demás robots siguen despertando las apps. Revisa si la página se movió o se borró.\n\n")
+            for url, motivo in fallas:
+                f.write(f"- {url} ({motivo})\n")
+    return 0
+
+
 def main():
     fallas = []
     with sync_playwright() as p:
         nav = p.chromium.launch()
         page = nav.new_page()
-        fallas += despertar_todas(page, APPS)
-        for url in PAGINAS_DE_PAGO:
-            ok, motivo = pagina_ok(page, url)
-            print(("OK   " if ok else "FALLA"), url, "-", motivo)
-            if not ok:
-                fallas.append(url)
-        for url, nombre in PAGINAS_DEMO + PAGINAS_INTERNAS:
-            ok, motivo = pagina_ok(page, url, nombre)
-            print(("OK   " if ok else "FALLA"), url, "-", motivo)
-            if not ok:
-                fallas.append(url)
+        fallas += [(u, "la app no arrancó") for u in despertar_todas(page, APPS)]
+        paginas = [(u, "Bre-B") for u in PAGINAS_DE_PAGO] + PAGINAS_DEMO + PAGINAS_INTERNAS
+        fallas += revisar_paginas(page, paginas)
         nav.close()
-    if fallas:
-        print("\nFallaron:", *fallas, sep="\n  ")
-        sys.exit(1)
-    print("\nTodo activo.")
+    sys.exit(reportar(fallas))
 
 
 if __name__ == "__main__":

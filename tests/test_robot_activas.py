@@ -44,3 +44,19 @@ def test_relevo_encadena_el_robot_sin_depender_del_cron():
 def test_flujos_con_permisos_minimos():
     for ruta in (RAIZ / ".github" / "workflows").glob("*.yml"):
         assert "\npermissions:" in ruta.read_text(encoding="utf-8"), ruta.name
+
+
+def test_robot_de_respaldo_no_manda_correos_de_falla():
+    """Pedido de Joseph (27 dic 2026): las fallas quedan como avisos en GitHub, no como "Run failed"."""
+    flujo = (RAIZ / ".github" / "workflows" / "mantener-activas.yml").read_text(encoding="utf-8")
+    for paso in ("Instalar navegador", "Despertar apps y verificar páginas de pago",
+                 "Lanzar la siguiente corrida (si nadie más lo hizo)"):
+        bloque = flujo.split(f"- name: {paso}\n", 1)[1].split("\n      - name:", 1)[0]
+        assert "continue-on-error: true" in bloque, paso
+    assert 'entorno.get("GITHUB_ACTIONS") == "true"' in ROBOT
+
+
+def test_robot_no_vigila_demos_borradas():
+    """Café Cero, The Cheese House y ZonaTech se borraron de sava-web el 27 dic 2026 (daban HTTP 404)."""
+    for slug in ("demo-cafe-cero", "demo-cheese-house", "demo-zonatech"):
+        assert slug not in ROBOT
