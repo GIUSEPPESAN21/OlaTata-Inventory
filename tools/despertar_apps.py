@@ -31,6 +31,8 @@ APPS = [
     "https://sava-stock-licencia.streamlit.app/",
     # Programa de fidelización de clientes (puntos y premios)
     "https://sava-fidelizacion.streamlit.app/",
+    # SAVA Master (panel de SAVA para administrar negocios y enlaces)
+    "https://sava-master.streamlit.app/",
 ]
 
 PAGINAS_DE_PAGO = [
