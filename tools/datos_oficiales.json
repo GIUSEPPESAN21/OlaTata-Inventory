@@ -1,0 +1,115 @@
+{
+ "_nota": "Datos oficiales de cobro. El robot compara lo publicado con esta lista. Cambiar una llave exige cambiar la página, su prueba y este archivo en sava-web y en OlaTata-Inventory.",
+ "paginas": [
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
+   "llave": "1115078432",
+   "titular": "Cindy Gómez",
+   "whatsapp": [
+    "573178385671",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-almacenadictos.html",
+   "llave": "3183780124",
+   "titular": "José Gallego",
+   "whatsapp": [
+    "573157636174",
+    "573183780124",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-applecellpro.html",
+   "llave": "1115092735",
+   "titular": "Alejandro Salazar",
+   "whatsapp": [
+    "573194690033",
+    "573222074527"
+   ],
+   "nequi": "3203062431",
+   "nequi_titular": "Alejandro Salazar"
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-aromaimperial.html",
+   "llave": "0093391760",
+   "titular": "AROMA IMPERAIL JHONNIER CARVAJAL",
+   "whatsapp": [
+    "573177067265",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-bugaaccesorios.html",
+   "llave": "@josed811",
+   "titular": "JOS*** GUI******** DUQ**** PER****",
+   "whatsapp": [
+    "573163428420",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-forromotos.html",
+   "llave": "@MSP991",
+   "titular": "María Camila Saldaña Palacios",
+   "whatsapp": [
+    "573163535884",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
+   "llave": "@3164435229",
+   "titular": "Ricardo Rojas",
+   "whatsapp": [
+    "573157040290",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar.html",
+   "llave": "0093777379",
+   "titular": "Sava · Joseph Sánchez",
+   "whatsapp": [
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://olatata.streamlit.app/~/+/app/static/pagar-buga.html",
+   "llave": "3178201872",
+   "titular": "Tatiana Amelines",
+   "whatsapp": [
+    "573173003526",
+    "573222074527"
+   ]
+  },
+  {
+   "url": "https://olatata.streamlit.app/~/+/app/static/pagar.html",
+   "llave": "@3122100872",
+   "titular": "Carlos Cervera",
+   "whatsapp": [
+    "573127674996",
+    "573173003526",
+    "573222074527"
+   ]
+  }
+ ],
+ "enlaces_fijos": [
+  "https://olatata.streamlit.app/~/+/app/static/pagar-buga.html",
+  "https://olatata.streamlit.app/~/+/app/static/pagar.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/chip-todo-en-uno-demo.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/demo-aroma-imperial.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/demo-mebelt.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/demo-redwings.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/humogrill-comandas.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-almacenadictos.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-applecellpro.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-aromaimperial.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-bugaaccesorios.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-forromotos.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar.html"
+ ]
+}

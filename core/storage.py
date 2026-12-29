@@ -542,6 +542,7 @@ class Storage:
         url = f"{GITHUB_API}/repos/{repo}/contents/{path}"
         resp = _get_con_reintentos(url, self._github_headers())
         if resp.status_code == 404:
+            self._exigir_repo_visible(repo)
             return None
         resp.raise_for_status()
         datos = resp.json()
@@ -552,6 +553,16 @@ class Storage:
         crudo = _get_con_reintentos(url, headers)
         crudo.raise_for_status()
         return crudo.content, sha
+
+    def _exigir_repo_visible(self, repo: str) -> None:
+        """GitHub también responde 404 cuando el token ya no ve el repositorio. Eso NO es una base
+        nueva: abrirla vacía mostraría el asistente de primer arranque a cualquiera que tenga el enlace."""
+        resp = _get_con_reintentos(f"{GITHUB_API}/repos/{repo}", self._github_headers())
+        if resp.status_code != 200:
+            raise BaseDeDatosNoDisponibleError(
+                f"El token no ve el repositorio de datos (GitHub respondió {resp.status_code}). "
+                "Revisa GITHUB_TOKEN y GITHUB_REPO en los Secrets."
+            )
 
     def sync_status(self) -> SyncStatus:
         return self._sync

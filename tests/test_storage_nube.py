@@ -50,6 +50,7 @@ class GitHubFalso:
     def __init__(self, *, limite_base64: int = 1_000_000):
         self.archivos: dict[str, tuple[bytes, str]] = {}
         self.sin_red = False
+        self.repo_visible = True
         self.limite_base64 = limite_base64
         self.puts = 0
 
@@ -64,6 +65,10 @@ class GitHubFalso:
     def get(self, url, headers=None, timeout=None):
         if self.sin_red:
             raise ConnectionError("sin red (simulado)")
+        if "/contents/" not in url:  # consulta del repositorio
+            return _Resp(200 if self.repo_visible else 404)
+        if not self.repo_visible:
+            return _Resp(404)
         ruta = self._ruta(url)
         if ruta not in self.archivos:
             return _Resp(404)
@@ -314,3 +319,14 @@ def test_archive_get_bytes_descarga_del_repo_de_archivo(tmp_path, gh):
     st = _storage(tmp_path / ARCHIVO)
     assert st.archive_get_bytes("cierres/2026-10.xlsx") == b"contenido-archivado"
     assert st.archive_get_bytes("cierres/no-existe.xlsx") is None
+
+
+def test_token_sin_acceso_no_abre_una_base_vacia(tmp_path):
+    """Si el token pierde el permiso, GitHub responde 404: no puede confundirse con una base nueva,
+    porque cualquiera con el enlace vería el asistente para crear el primer administrador."""
+    gh = GitHubFalso()
+    gh.subir(ARCHIVO, b"datos reales")
+    gh.repo_visible = False
+    with patch("core.storage.requests.get", side_effect=gh.get):
+        with pytest.raises(BaseDeDatosNoDisponibleError):
+            Storage(tmp_path / ARCHIVO, github_repo=REPO, github_token="t", sync_enabled=True).read_sheet(schema.USUARIOS)

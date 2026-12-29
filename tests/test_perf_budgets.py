@@ -110,7 +110,7 @@ def test_confirmar_venta_bajo_3s_con_github_disponible_con_3000_ventas(tmp_path,
     # Base nueva en la nube (404 al abrirla): la población inicial publica
     # y deja `_known_remote_sha="fake-sha"`. Desde ahí, GitHub "disponible"
     # devuelve ese mismo sha y cada venta publica sin conflicto.
-    monkeypatch.setattr("core.storage.requests.get", lambda *a, **k: _RespuestaFalsa({}, 404))
+    monkeypatch.setattr("core.storage.requests.get", lambda url, **k: _RespuestaFalsa({}, 404 if "/contents/" in url else 200))
     monkeypatch.setattr("core.storage.requests.put", lambda *a, **k: _RespuestaFalsa({"content": {"sha": "fake-sha"}}))
     _poblar_a_escala(storage)
 

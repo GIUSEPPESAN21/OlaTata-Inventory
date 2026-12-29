@@ -49,6 +49,8 @@ class GitHubReal:
         return url.split("/contents/", 1)[1]
 
     def get(self, url, headers=None, timeout=None):
+        if "/contents/" not in url:  # consulta del repositorio
+            return _Resp(200)
         if self.fallas_get:
             falla = self.fallas_get.pop(0)
             if isinstance(falla, Exception):

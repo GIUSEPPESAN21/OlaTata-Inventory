@@ -195,6 +195,11 @@ def test_lock_serializa_20_hilos_incrementando_el_mismo_contador(tmp_path):
 
 # ------------------------------------------------------- publicación GitHub
 
+def _repo_sin_archivo(url, **_kwargs):
+    """El repositorio se ve, pero el archivo todavía no existe (base nueva)."""
+    return _mock_response(404 if "/contents/" in url else 200)
+
+
 def _mock_response(status_code=200, json_data=None):
     resp = MagicMock()
     resp.status_code = status_code
@@ -206,7 +211,7 @@ def _mock_response(status_code=200, json_data=None):
 
 def test_publish_exitoso_primera_vez_sin_sha_previo(tmp_path):
     st = Storage(local_path=tmp_path / "OLATATA_DB.xlsx", github_repo="x/y", github_token="t", sync_enabled=True)
-    with patch("core.storage.requests.get", return_value=_mock_response(404)) as mget, patch(
+    with patch("core.storage.requests.get", side_effect=_repo_sin_archivo) as mget, patch(
         "core.storage.requests.put", return_value=_mock_response(200, {"content": {"sha": "sha-nuevo"}})
     ) as mput:
         with st.transaction() as tx:
@@ -219,7 +224,7 @@ def test_publish_exitoso_primera_vez_sin_sha_previo(tmp_path):
 
 def test_publish_detecta_conflicto_real_y_no_sobrescribe(tmp_path):
     st = Storage(local_path=tmp_path / "OLATATA_DB.xlsx", github_repo="x/y", github_token="t", sync_enabled=True)
-    with patch("core.storage.requests.get", return_value=_mock_response(404)), patch(
+    with patch("core.storage.requests.get", side_effect=_repo_sin_archivo), patch(
         "core.storage.requests.put", return_value=_mock_response(200, {"content": {"sha": "sha-1"}})
     ):
         with st.transaction() as tx:
@@ -240,7 +245,7 @@ def test_publish_detecta_conflicto_real_y_no_sobrescribe(tmp_path):
 def test_red_caida_no_pierde_la_venta_solo_marca_pendiente(tmp_path):
     st = Storage(local_path=tmp_path / "OLATATA_DB.xlsx", github_repo="x/y", github_token="t", sync_enabled=True)
     # La base se abrió bien (nueva en la nube); la red se cae DESPUÉS.
-    with patch("core.storage.requests.get", return_value=_mock_response(404)):
+    with patch("core.storage.requests.get", side_effect=_repo_sin_archivo):
         st.read_sheet(schema.CONFIG)
     with patch("core.storage.requests.get", side_effect=ConnectionError("sin red")):
         with st.transaction() as tx:
@@ -255,7 +260,7 @@ def test_red_caida_no_pierde_la_venta_solo_marca_pendiente(tmp_path):
 def test_reintento_ante_409_transitorio_termina_en_exito(tmp_path):
     st = Storage(local_path=tmp_path / "OLATATA_DB.xlsx", github_repo="x/y", github_token="t", sync_enabled=True)
     respuestas_put = [_mock_response(409), _mock_response(200, {"content": {"sha": "sha-final"}})]
-    with patch("core.storage.requests.get", return_value=_mock_response(404)), patch(
+    with patch("core.storage.requests.get", side_effect=_repo_sin_archivo), patch(
         "core.storage.requests.put", side_effect=respuestas_put
     ):
         with st.transaction() as tx:

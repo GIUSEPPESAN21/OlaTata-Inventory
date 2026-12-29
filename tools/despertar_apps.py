@@ -13,9 +13,12 @@ respaldo siguen despertando las apps. Fuera de GitHub termina con error (código
 
 Uso:  python tools/despertar_apps.py
 """
+import json
 import os
+import re
 import sys
 import time
+from pathlib import Path
 
 from playwright.sync_api import TimeoutError as PWTimeout
 from playwright.sync_api import sync_playwright
@@ -57,6 +60,11 @@ PAGINAS_DEMO = [
 PAGINAS_INTERNAS = [
     ("https://savasoftware.streamlit.app/~/+/app/static/humogrill-comandas.html", "Comandas"),
 ]
+
+# Llave, titular y WhatsApp oficiales de cada página de pago
+OFICIALES = {p["url"]: p for p in json.loads(
+    (Path(__file__).with_name("datos_oficiales.json")).read_text(encoding="utf-8"))["paginas"]}
+ALERTA_COBRO = "DATOS DE COBRO CAMBIADOS"
 
 TEXTO_BOTON = "get this app back up"
 ESPERA_MAX = 240  # segundos para que una app termine de arrancar
@@ -136,6 +144,29 @@ def pagina_ok(page, url, texto_esperado="Bre-B"):
     return True, "ok"
 
 
+def cobro_ok(page, url, oficial):
+    """Compara la página publicada, ya abierta en el navegador, con los datos oficiales de cobro."""
+    ok, motivo = pagina_ok(page, url)
+    if not ok:
+        return ok, motivo
+    html = page.content()
+    visible = page.evaluate("() => (document.querySelector('#key, #k') || {}).textContent || ''")
+    visible = re.sub(r"\s", "", visible)  # algunas páginas la muestran con espacios
+    if visible != oficial["llave"]:
+        return False, f"{ALERTA_COBRO}: la llave visible no es la oficial"
+    if any(x != oficial["llave"] for x in re.findall(r'data-llave="([^"]*)"', html)):
+        return False, f"{ALERTA_COBRO}: la llave que se copia no es la oficial"
+    if oficial["titular"] not in html or any(x != oficial["titular"] for x in re.findall(r'data-titular="([^"]*)"', html)):
+        return False, f"{ALERTA_COBRO}: el titular no es el oficial"
+    for dato in ("nequi", "nequi-titular"):  # segunda cuenta, solo en algunas páginas
+        if set(re.findall(rf'data-{dato}="([^"]*)"', html)) != {oficial.get(dato.replace("-", "_"))} - {None}:
+            return False, f"{ALERTA_COBRO}: la cuenta Nequi no es la oficial"
+    numeros = set(re.findall(r"wa\.me/(\d+)", html)) | set(re.findall(r'data-whatsapp2?="(\d+)"', html))
+    if not numeros <= set(oficial["whatsapp"]):
+        return False, f"{ALERTA_COBRO}: hay un WhatsApp que no es oficial"
+    return True, "llave, titular y WhatsApp oficiales"
+
+
 def revisar_paginas(page, paginas, revisar_fn=None, pausa_ms=PAUSA_REINTENTO_MS):
     """Revisa cada (url, texto); las que fallan se reintentan una vez tras una pausa.
 
@@ -194,8 +225,8 @@ def main():
         nav = p.chromium.launch()
         page = nav.new_page()
         fallas += [(u, "la app no arrancó") for u in despertar_todas(page, APPS)]
-        paginas = [(u, "Bre-B") for u in PAGINAS_DE_PAGO] + PAGINAS_DEMO + PAGINAS_INTERNAS
-        fallas += revisar_paginas(page, paginas)
+        fallas += revisar_paginas(page, [(u, OFICIALES[u]) for u in PAGINAS_DE_PAGO], cobro_ok)
+        fallas += revisar_paginas(page, PAGINAS_DEMO + PAGINAS_INTERNAS)
         nav.close()
     sys.exit(reportar(fallas))
 
