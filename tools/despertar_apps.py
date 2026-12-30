@@ -52,10 +52,7 @@ PAGINAS_DE_PAGO = [
     "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
 ]
 
-PAGINAS_DEMO = [
-    ("https://savasoftware.streamlit.app/~/+/app/static/demo-redwings.html", "Red Wings"),
-    ("https://savasoftware.streamlit.app/~/+/app/static/demo-mebelt.html", "Mebelt"),
-]
+PAGINAS_DEMO = []  # los demos de negocios puntuales se retiraron el 29 dic 2026
 
 # Herramientas que un cliente usa a diario (no son públicas, pero si fallan el local se detiene)
 PAGINAS_INTERNAS = [
