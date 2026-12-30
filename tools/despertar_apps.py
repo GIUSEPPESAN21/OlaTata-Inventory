@@ -52,8 +52,6 @@ PAGINAS_DE_PAGO = [
     "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
 ]
 
-PAGINAS_DEMO = []  # los demos de negocios puntuales se retiraron el 29 dic 2026
-
 # Herramientas que un cliente usa a diario (no son públicas, pero si fallan el local se detiene)
 PAGINAS_INTERNAS = [
     ("https://savasoftware.streamlit.app/~/+/app/static/humogrill-comandas.html", "Comandas"),
@@ -224,7 +222,7 @@ def main():
         page = nav.new_page()
         fallas += [(u, "la app no arrancó") for u in despertar_todas(page, APPS)]
         fallas += revisar_paginas(page, [(u, OFICIALES[u]) for u in PAGINAS_DE_PAGO], cobro_ok)
-        fallas += revisar_paginas(page, PAGINAS_DEMO + PAGINAS_INTERNAS)
+        fallas += revisar_paginas(page, PAGINAS_INTERNAS)
         nav.close()
     sys.exit(reportar(fallas))
 

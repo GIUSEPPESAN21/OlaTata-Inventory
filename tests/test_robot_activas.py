@@ -54,9 +54,3 @@ def test_robot_de_respaldo_no_manda_correos_de_falla():
         bloque = flujo.split(f"- name: {paso}\n", 1)[1].split("\n      - name:", 1)[0]
         assert "continue-on-error: true" in bloque, paso
     assert 'entorno.get("GITHUB_ACTIONS") == "true"' in ROBOT
-
-
-def test_robot_no_vigila_demos_borradas():
-    """Café Cero, The Cheese House y ZonaTech se borraron de sava-web el 27 dic 2026; Red Wings y Mebelt, el 29."""
-    for slug in ("demo-cafe-cero", "demo-cheese-house", "demo-zonatech", "demo-redwings", "demo-mebelt"):
-        assert slug not in ROBOT
