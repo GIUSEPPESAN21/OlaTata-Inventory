@@ -59,6 +59,14 @@
    ]
   },
   {
+   "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-lafabricadetufragancia.html",
+   "llave": "0092208788",
+   "titular": "LA FABRICA DE TU FRAGANCIA JEAN LONDONO",
+   "whatsapp": [
+    "573222074527"
+   ]
+  },
+  {
    "url": "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
    "llave": "@3164435229",
    "titular": "Ricardo Rojas",
@@ -109,6 +117,7 @@
   "https://savasoftware.streamlit.app/~/+/app/static/pagar-aromaimperial.html",
   "https://savasoftware.streamlit.app/~/+/app/static/pagar-bugaaccesorios.html",
   "https://savasoftware.streamlit.app/~/+/app/static/pagar-forromotos.html",
+  "https://savasoftware.streamlit.app/~/+/app/static/pagar-lafabricadetufragancia.html",
   "https://savasoftware.streamlit.app/~/+/app/static/pagar-nuwandaplay.html",
   "https://savasoftware.streamlit.app/~/+/app/static/pagar.html"
  ]

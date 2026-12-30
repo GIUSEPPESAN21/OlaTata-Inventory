@@ -48,6 +48,7 @@ PAGINAS_DE_PAGO = [
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-forromotos.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-almacenadictos.html",
     "https://savasoftware.streamlit.app/~/+/app/static/pagar-aromaimperial.html",
+    "https://savasoftware.streamlit.app/~/+/app/static/pagar-lafabricadetufragancia.html",
     "https://savasoftware.streamlit.app/~/+/app/static/humogrill.html",
 ]
 
