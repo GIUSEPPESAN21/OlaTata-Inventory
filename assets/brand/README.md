@@ -39,10 +39,8 @@ en vez de aportar identidad.
 
 ## Logo de SAVA (desarrollador)
 
-- `sava-logo.png` (128 × 128, PNG con transparencia): el que usa el pie de
-  página (`core.ui.pie_pagina`), mostrado a 20 px.
-- `sava-logo-512.png` (512 × 512): versión grande de referencia.
-
-Ambos se generaron a partir de la imagen entregada por SAVA (colibrí blanco
-sobre fondo gris oscuro), recortando el borde blanco exterior y aplicando
-esquinas redondeadas. Para cambiarlo basta con reemplazar `sava-logo.png`.
+- `sava-logo-tarjeta.png` (480 × 157, blanco sobre transparente): el logo
+  completo, colibrí y palabra SAVA, que usa la tarjeta «Hecho por SAVA
+  Software» (`core/tarjeta_sava.py`). Es el mismo archivo de `static/`.
+- `sava-logo-512.png` (512 × 512): colibrí solo, de referencia. No se usa
+  en la app: el logo de SAVA siempre va completo, en blanco y negro.

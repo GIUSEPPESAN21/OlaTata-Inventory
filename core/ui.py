@@ -279,45 +279,14 @@ def estado_vacio(mensaje: str, sugerencia: str | None = None, *, icono: str = "s
 empty_state = estado_vacio
 
 
-DESARROLLADOR = {"marca": "SAVA", "nombre": "Joseph Sánchez", "telefono": "3222074527"}
-
-
-def _logo_sava_html(tamano_px: int = 20) -> str:
-    """Logo de SAVA en miniatura. Si existe `assets/brand/sava-logo.png`
-    se usa ese archivo (el colibrí de SAVA, 128 px, esquinas redondeadas);
-    si faltara, un monograma "S" dorado de respaldo."""
-    ruta = logo_path("sava-logo.png")
-    if ruta:
-        import base64
-
-        b64 = base64.b64encode(Path(ruta).read_bytes()).decode("ascii")
-        return (f'<img class="ot-pie-pagina__logo" src="data:image/png;base64,{b64}" '
-                f'width="{tamano_px}" height="{tamano_px}" alt="SAVA">')
-    c = TOKENS["color"]
-    return (
-        f'<svg class="ot-pie-pagina__logo" width="{tamano_px}" height="{tamano_px}" viewBox="0 0 20 20" '
-        f'role="img" aria-label="SAVA"><circle cx="10" cy="10" r="9" fill="none" stroke="{c["dorado_brillo"]}" '
-        f'stroke-width="1.4"/><text x="10" y="14" text-anchor="middle" font-family="Playfair Display, Georgia, serif" '
-        f'font-size="11" font-weight="700" fill="{c["dorado_texto"]}">S</text></svg>'
-    )
-
-
 def pie_pagina() -> None:
-    """Firma discreta del desarrollador: logo mínimo, nombre y contacto."""
+    """Tarjeta «Hecho por SAVA Software» al final de la pantalla o de la barra lateral."""
     import streamlit as st
 
+    from core.tarjeta_sava import tarjeta_html
+
     inyectar_identidad_visual()
-    d = DESARROLLADOR
-    tel = d["telefono"]
-    tel_legible = f"{tel[:3]} {tel[3:6]} {tel[6:]}"
-    st.markdown(
-        '<div class="ot-pie-pagina">'
-        + f'<div class="ot-pie-pagina__marca">{_logo_sava_html()}<span>Desarrollado por <b>{d["marca"]}</b></span></div>'
-        + f'<div class="ot-pie-pagina__contacto">{d["nombre"]} · '
-        + f'<a href="https://wa.me/57{tel}" target="_blank" rel="noopener">{tel_legible}</a></div>'
-        + "</div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown(tarjeta_html(), unsafe_allow_html=True)
 
 
 # --------------------------------------------------------- fondo / motivo
