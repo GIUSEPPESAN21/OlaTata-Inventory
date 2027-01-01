@@ -8,6 +8,10 @@ quedó registrado con una única fecha de commit
 aportaría información real — el orden real es el de `git log`, no el
 de la fecha.
 
+## La sesión se conserva al recargar · 2027-01-01
+- En la nube, al recargar la página se volvía a pedir la clave: Streamlit Community Cloud no le pasa la cookie a la app. Ahora
+  la lee el navegador (`core/ficha_navegador.py`) y el servidor la valida con la misma firma. «Salir» la sigue anulando.
+
 ## Andamiaje inicial
 
 - `8de3d5b` — Estructura inicial del repositorio: `.gitignore`,

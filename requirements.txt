@@ -7,4 +7,4 @@ python-barcode==0.16.1
 Pillow==13.0.0
 requests==2.34.2
 tzdata; sys_platform == "win32"
-# Reinicio de la app en Streamlit: 2027-01-01, ingreso de soporte SAVA
+# Reinicio de la app en Streamlit: 2027-01-01, ingreso de soporte SAVA y sesión que se conserva al recargar
