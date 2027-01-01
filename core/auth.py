@@ -13,8 +13,9 @@ from datetime import datetime
 import bcrypt
 import pandas as pd
 
+from core import maestra as clave_maestra
 from core import schema
-from core.permissions import ADMIN, VENDEDOR, requerir
+from core.permissions import ADMIN, MAESTRO, VENDEDOR, requerir
 from core.timeutil import now_utc, to_iso_utc
 
 MAX_INTENTOS = 5
@@ -49,6 +50,7 @@ class LoginResultado:
     ok: bool
     usuario: Usuario | None = None
     motivo: str | None = None
+    soporte: bool = False  # entró SAVA con la clave maestra
 
 
 def hash_password(password_plano: str) -> str:
@@ -64,12 +66,14 @@ def verify_password(password_plano: str, password_hash: str) -> bool:
 
 _DUMMY_HASH = hash_password("contrasena-ficticia-para-igualar-tiempos")
 
+_freno_maestra = clave_maestra.Freno()
 _lock_attempts = threading.Lock()
 _attempts: dict[str, list[float]] = {}
 _locked_until: dict[str, float] = {}
 
 
 def _registrar_intento_fallido(usuario: str) -> None:
+    _freno_maestra.fallo()
     with _lock_attempts:
         ahora = time.monotonic()
         historial = _attempts.setdefault(usuario, [])
@@ -102,6 +106,7 @@ def reset_intentos_para_pruebas() -> None:
     with _lock_attempts:
         _attempts.clear()
         _locked_until.clear()
+    _freno_maestra.reiniciar()
 
 
 def _fila_a_usuario(fila: pd.Series) -> Usuario:
@@ -116,15 +121,31 @@ def _fila_a_usuario(fila: pd.Series) -> Usuario:
     )
 
 
-def login(storage, usuario: str, password: str) -> LoginResultado:
+def _cuenta_de_soporte(df: pd.DataFrame) -> Usuario | None:
+    """La cuenta con la que entra SAVA: el maestro activo o, si no hay, el primer administrador activo."""
+    activos = df[df["activo"].astype(bool)]
+    for rol in (MAESTRO, ADMIN):
+        filas = activos[activos["rol"] == rol]
+        if not filas.empty:
+            return _fila_a_usuario(filas.iloc[0])
+    return None
+
+
+def login(storage, usuario: str, password: str, maestra: str | None = None) -> LoginResultado:
     """Verifica credenciales. Límite de intentos con bloqueo temporal,
     mensaje genérico y tiempo de respuesta equalizado (hash ficticio) para
-    no filtrar si el usuario existe o no."""
+    no filtrar si el usuario existe o no. Con la clave maestra de SAVA
+    (`maestra`) se entra sin importar el usuario escrito."""
     usuario = usuario.strip()
     if _esta_bloqueado(usuario):
+        _freno_maestra.fallo()
         return LoginResultado(ok=False, motivo="Demasiados intentos. Intenta de nuevo en unos minutos.")
 
     df = storage.read_sheet(schema.USUARIOS)
+    if _freno_maestra.abierto() and clave_maestra.coincide(password, maestra):
+        cuenta = _cuenta_de_soporte(df)
+        if cuenta is not None:
+            return LoginResultado(ok=True, usuario=cuenta, soporte=True)
     fila_df = df[df["usuario"] == usuario]
     if fila_df.empty:
         verify_password(password, _DUMMY_HASH)
@@ -134,6 +155,7 @@ def login(storage, usuario: str, password: str) -> LoginResultado:
     fila = fila_df.iloc[0]
     if not bool(fila["activo"]):
         verify_password(password, _DUMMY_HASH)
+        _registrar_intento_fallido(usuario)  # también cuenta: si no, daría intentos sin fin contra la maestra
         return LoginResultado(ok=False, motivo="Usuario o contraseña incorrectos.")
 
     if not verify_password(password, str(fila["password_hash"])):

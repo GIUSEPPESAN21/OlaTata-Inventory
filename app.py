@@ -28,7 +28,8 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
-from core import auth, schema, seguridad
+from core import auth, maestra, schema, seguridad
+from core import ficha_navegador
 from core import sesion as ficha_sesion
 from core.config import DEFAULT_DB_PATH, safe_secret
 from core.config_inicial import claves_faltantes, completar_config_faltante
@@ -123,6 +124,11 @@ def sesion_es_valida(storage, sesion: dict) -> bool:
     if seguridad.sesion_excede_maximo(sesion.get("inicio_utc")):
         return False  # duración máxima absoluta, aunque haya actividad
     try:
+        if sesion.get("soporte") and not maestra.sesion_sirve(
+            sesion["soporte"], safe_secret("MASTER_PASSWORD"),
+            parse_iso_utc(sesion["ultima_actividad_utc"]).timestamp(), now_utc().timestamp(),
+        ):
+            return False
         return auth.validar_sesion(
             storage,
             sesion["usuario_id"],
@@ -192,8 +198,8 @@ def _fila_usuario(storage, usuario_id: str) -> dict | None:
 
 def _emitir_ficha(storage, sesion: dict) -> None:
     """Recién entró: guarda en el navegador la ficha firmada para que la sesión aguante recargar la página."""
-    if st.session_state.get("_ficha_sesion") is not None:
-        return
+    if st.session_state.get("_ficha_sesion") is not None or sesion.get("soporte"):
+        return  # la sesión de soporte SAVA no se recuerda en el navegador
     try:
         fila = _fila_usuario(storage, sesion["usuario_id"])
         if not fila:
@@ -221,10 +227,7 @@ def _segundos_desde_inicio(sesion: dict) -> int:
 
 def _restaurar_sesion(storage) -> dict | None:
     """La pestaña perdió su sesión (recargó, cerró la pestaña, se reconectó): la retoma desde la cookie si sirve."""
-    try:
-        token = st.context.cookies.get(ficha_sesion.NOMBRE_COOKIE)
-    except Exception:  # noqa: BLE001 - sin contexto de navegador (pruebas)
-        return None
+    token = ficha_navegador.leer(ficha_sesion.NOMBRE_COOKIE)
     if not token:
         return None
     ahora = _ahora()
@@ -481,7 +484,8 @@ def _main() -> None:
     if sesion is not None and not sesion_valida:
         _cerrar_sesion()
         sesion = None
-    if st.session_state.pop("_borrar_cookie", False):
+    borrada = st.session_state.pop("_borrar_cookie", False)
+    if borrada:
         _cookie_oculta(ficha_sesion.script_borrar())
 
     must_change_password = bool(sesion["must_change_password"]) if sesion_valida and sesion else False
@@ -501,6 +505,8 @@ def _main() -> None:
     if pantalla == "login":
         from views import login
 
+        if not borrada:
+            ficha_navegador.pedir(ficha_sesion.NOMBRE_COOKIE)
         login.render(ViewContext(storage=storage, usuario=None, rerun=st.rerun))
         return
 

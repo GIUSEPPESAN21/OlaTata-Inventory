@@ -1,6 +1,9 @@
 from datetime import timedelta
 
-from core import auth
+import pandas as pd
+import pytest
+
+from core import auth, schema
 from core.timeutil import now_utc
 
 
@@ -106,3 +109,54 @@ def test_validar_sesion_acepta_dentro_del_limite(storage):
     uid = _crear_admin(storage)
     hace_poco = now_utc() - timedelta(minutes=5)
     assert auth.validar_sesion(storage, uid, session_epoch=1, ultima_actividad_utc=hace_poco)
+
+
+def test_clave_maestra_entra_como_maestro_con_cualquier_usuario(storage):
+    _crear_admin(storage)
+    r = auth.login(storage, "lo-que-sea", "maestra-inventada-7", "maestra-inventada-7")
+    assert r.ok and r.soporte and r.usuario.usuario == "joseph"
+    assert not auth.login(storage, "lo-que-sea", "maestra-inventada-7").ok  # sin el secreto no abre
+    normal = auth.login(storage, "joseph", "Clave1234", "maestra-inventada-7")
+    assert normal.ok and not normal.soporte
+
+
+def test_clave_maestra_se_frena_y_el_negocio_sigue_entrando(storage):
+    _crear_admin(storage)
+    for i in range(30):
+        auth.login(storage, f"u{i}", "mala", "maestra-inventada-7")
+    assert not auth.login(storage, "otro", "maestra-inventada-7", "maestra-inventada-7").ok
+    assert auth.login(storage, "joseph", "Clave1234", "maestra-inventada-7").ok
+
+
+def test_sesion_de_soporte_dura_30_minutos_y_muere_si_cambia_la_clave(storage, monkeypatch):
+    import app
+    from core import maestra
+    from core.timeutil import to_iso_utc
+
+    _crear_admin(storage)
+    u = auth.login(storage, "x", "maestra-inventada-7", "maestra-inventada-7").usuario
+    monkeypatch.setenv("MASTER_PASSWORD", "maestra-inventada-7")
+    sesion = {"usuario_id": u.id, "session_epoch": u.session_epoch, "inicio_utc": to_iso_utc(now_utc()),
+              "ultima_actividad_utc": to_iso_utc(now_utc()), "soporte": maestra.marca("maestra-inventada-7")}
+    assert app.sesion_es_valida(storage, sesion)
+    vieja = {**sesion, "ultima_actividad_utc": to_iso_utc(now_utc() - timedelta(minutes=31))}
+    assert not app.sesion_es_valida(storage, vieja)
+    assert app.sesion_es_valida(storage, {**vieja, "soporte": ""})  # la del negocio no cambia
+    monkeypatch.setenv("MASTER_PASSWORD", "maestra-cambiada-9")
+    assert not app.sesion_es_valida(storage, sesion)
+
+
+@pytest.mark.parametrize("caso", ["bloqueado", "inactivo"])
+def test_insistir_con_un_usuario_bloqueado_o_inactivo_tambien_gasta_el_freno(storage, caso):
+    _crear_admin(storage)
+    if caso == "inactivo":
+        with storage.transaction():
+            df = storage.read_sheet(schema.USUARIOS).copy()
+            fila = df.iloc[0].copy()
+            fila["id"], fila["usuario"], fila["activo"] = "otro-id", "retirado", False
+            storage.write_sheet(schema.USUARIOS, pd.concat([df, fila.to_frame().T], ignore_index=True))
+    for _ in range(40):
+        assert not auth.login(storage, "retirado", "mala", "maestra-inventada-7").ok
+    assert not auth._freno_maestra.abierto()
+    assert not auth.login(storage, "otro", "maestra-inventada-7", "maestra-inventada-7").ok
+    assert auth.login(storage, "joseph", "Clave1234", "maestra-inventada-7").ok
