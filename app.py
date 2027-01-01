@@ -29,6 +29,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from core import auth, schema, seguridad
+from core import ficha_navegador
 from core import sesion as ficha_sesion
 from core.config import DEFAULT_DB_PATH, safe_secret
 from core.config_inicial import claves_faltantes, completar_config_faltante
@@ -221,10 +222,7 @@ def _segundos_desde_inicio(sesion: dict) -> int:
 
 def _restaurar_sesion(storage) -> dict | None:
     """La pestaña perdió su sesión (recargó, cerró la pestaña, se reconectó): la retoma desde la cookie si sirve."""
-    try:
-        token = st.context.cookies.get(ficha_sesion.NOMBRE_COOKIE)
-    except Exception:  # noqa: BLE001 - sin contexto de navegador (pruebas)
-        return None
+    token = ficha_navegador.leer(ficha_sesion.NOMBRE_COOKIE)
     if not token:
         return None
     ahora = _ahora()
@@ -481,7 +479,8 @@ def _main() -> None:
     if sesion is not None and not sesion_valida:
         _cerrar_sesion()
         sesion = None
-    if st.session_state.pop("_borrar_cookie", False):
+    borrada = st.session_state.pop("_borrar_cookie", False)
+    if borrada:
         _cookie_oculta(ficha_sesion.script_borrar())
 
     must_change_password = bool(sesion["must_change_password"]) if sesion_valida and sesion else False
@@ -501,6 +500,8 @@ def _main() -> None:
     if pantalla == "login":
         from views import login
 
+        if not borrada:
+            ficha_navegador.pedir(ficha_sesion.NOMBRE_COOKIE)
         login.render(ViewContext(storage=storage, usuario=None, rerun=st.rerun))
         return
 
