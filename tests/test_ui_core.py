@@ -145,3 +145,14 @@ def test_pie_de_pagina_es_la_tarjeta_de_sava():
     visible = re.sub(r"<[^>]+>", " ", html)
     assert "322" not in visible and "@" not in visible
 
+
+def test_tarjeta_de_sava_con_la_paleta_de_ola_tata():
+    """Pedido de Joseph (1-ene-2027): que no haga ruido y se vea como una parte más del programa."""
+    from pathlib import Path
+
+    css = (Path(ui.__file__).resolve().parent.parent / "assets" / "theme.css").read_text(encoding="utf-8")
+    tarjeta = css[css.index(".ot-sava {"):css.index("/* --------------------------------------------------------------- pestañas")]
+    assert "background: #FFFFFF" in tarjeta and "#C2185B" in tarjeta
+    for ajeno in ("#0D1117", "#1D4ED8", "#25D366", "#6D28D9"):
+        assert ajeno not in tarjeta
+

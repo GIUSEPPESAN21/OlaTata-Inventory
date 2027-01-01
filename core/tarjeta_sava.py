@@ -1,8 +1,8 @@
-"""Tarjeta «Hecho por SAVA Software» del programa: logo oficial en blanco, lema y botones «Da clic aquí».
+"""Tarjeta «Hecho por SAVA Software» del programa: logo oficial, lema y botones «Da clic aquí».
 
 Es el mismo diseño de las páginas de pago (`tools/tarjeta_sava.py`) y de los demás programas de SAVA: si cambia
 aquí, se cambia en los demás. Solo arma HTML y CSS, sin Streamlit, para poder probarlo; lo pinta `core.ui.pie_pagina`.
-El fondo grafito y el azul son de SAVA; la franja y el rótulo llevan el rosa de marca de Ola Tata.
+Fondo, borde, letra y botones llevan la paleta de Ola Tata (`assets/theme.css`); de SAVA queda el logo, en negro.
 """
 from __future__ import annotations
 
@@ -20,14 +20,14 @@ _LOGO = Path(__file__).resolve().parent.parent / "assets" / "brand" / "sava-logo
 # Íconos como imagen: Streamlit no deja pasar <svg> suelto dentro de st.markdown.
 _TRAZO = "fill='none' stroke='{}' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'"
 _SVG_WA = (
-    f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' {_TRAZO.format('#06301A')}>"
+    f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' {_TRAZO.format('#FFFFFF')}>"
     "<path d='M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21z'/><path d='M9 10c0 3 2 5 5 5l1.3-1.3-2-1-1 .8c-1-.4-1.8-1.2-2.2-2.2"
     "l.8-1-1-2L9 10z'/></svg>"
 )
 _SVG_IG = (
-    f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' {_TRAZO.format('#FFFFFF')}>"
+    f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' {_TRAZO.format('#C2185B')}>"
     "<rect x='3' y='3' width='18' height='18' rx='5'/><circle cx='12' cy='12' r='4'/>"
-    "<circle cx='17.5' cy='6.5' r='1' fill='#FFFFFF'/></svg>"
+    "<circle cx='17.5' cy='6.5' r='1' fill='#C2185B'/></svg>"
 )
 
 

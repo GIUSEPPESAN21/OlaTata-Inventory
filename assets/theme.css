@@ -662,29 +662,17 @@ button:focus-visible {
 
 /* Pie de página */
 .ot-sava {
-  position: relative;
-  overflow: hidden;
   box-sizing: border-box;
   width: 100%;
   max-width: 400px;
   margin: 1rem auto 0;
-  padding: 1.35rem 0.95rem 1rem;
-  border-radius: 22px;
-  border: 1px solid rgba(252, 125, 169, 0.42);
-  background:
-    radial-gradient(260px 170px at 100% 0, rgba(29, 78, 216, 0.62), transparent 72%),
-    linear-gradient(160deg, #0D1117, #1E232B);
-  box-shadow: 0 14px 30px rgba(13, 17, 23, 0.26);
-  color: #FFFFFF;
+  padding: 1rem 0.95rem;
+  border-radius: 16px;
+  border: 1px solid #F5C6D6;
+  background: #FFFFFF;
+  color: var(--ot-tinta, #2B1B22);
   line-height: 1.35;
   text-align: left;
-}
-.ot-sava::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 5px;
-  background: linear-gradient(90deg, #FC7DA9 0 45%, #1D4ED8 100%);
 }
 .ot-sava__id {
   display: flex;
@@ -693,7 +681,8 @@ button:focus-visible {
   gap: 0.7rem 0.9rem;
 }
 .ot-sava__logo {
-  width: 112px;
+  width: 104px;
+  filter: brightness(0);
   height: auto;
   flex: none;
 }
@@ -707,7 +696,7 @@ button:focus-visible {
   font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #FC7DA9;
+  color: #C2185B;
 }
 .ot-sava__nombre {
   font-size: 1.15rem;
@@ -718,8 +707,8 @@ button:focus-visible {
 .ot-sava__lema {
   margin-top: 0.8rem;
   font-size: 0.88rem;
-  font-weight: 600;
-  color: #E2E8F0;
+  font-weight: 500;
+  color: var(--ot-texto-secundario);
 }
 .ot-sava__botones {
   display: grid;
@@ -732,9 +721,10 @@ a.ot-sava__btn {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 48px;
+  min-height: 46px;
   padding: 0.35rem 0.4rem;
-  border-radius: 14px;
+  border: 1.5px solid #C2185B;
+  border-radius: 12px;
   font-size: 0.88rem;
   font-weight: 700;
   line-height: 1.2;
@@ -746,16 +736,16 @@ a.ot-sava__btn {
   font-size: 0.72rem;
 }
 a.ot-sava__btn:focus-visible {
-  outline: 3px solid #FFFFFF;
+  outline: 3px solid #C2185B;
   outline-offset: 2px;
 }
 a.ot-sava__btn--wa {
-  background: #25D366;
-  color: #06301A;
+  background: #C2185B;
+  color: #FFFFFF;
 }
 a.ot-sava__btn--ig {
-  background: linear-gradient(120deg, #6D28D9, #BE185D 60%, #C2410C);
-  color: #FFFFFF;
+  background: transparent;
+  color: #C2185B;
 }
 
 /* --------------------------------------------------------------- pestañas */
