@@ -2,6 +2,8 @@
 corriendo). Propiedad de A5 (SHELL/TEMA/AJUSTES)."""
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -130,9 +132,16 @@ def test_encabezado_marca_no_truena():
     ui.encabezado_marca("Ola Tata")
 
 
-def test_pie_de_pagina_usa_el_logo_real_de_sava():
-    assert ui.logo_path("sava-logo.png") is not None
-    html = ui._logo_sava_html()
-    assert html.startswith('<img class="ot-pie-pagina__logo" src="data:image/png;base64,')
-    assert 'width="20"' in html and 'alt="SAVA"' in html
-    assert ui.DESARROLLADOR == {"marca": "SAVA", "nombre": "Joseph Sánchez", "telefono": "3222074527"}
+def test_pie_de_pagina_es_la_tarjeta_de_sava():
+    """Pedido de Joseph (22-dic-2026): logo completo, lema y «Da clic aquí», sin mostrar el número ni el usuario."""
+    from core import tarjeta_sava
+    from tools import tarjeta_sava as paginas
+
+    html = tarjeta_sava.tarjeta_html()
+    assert '<img class="ot-sava__logo" src="data:image/png;base64,' in html
+    assert tarjeta_sava.LEMA == paginas.LEMA and tarjeta_sava.LEMA in html
+    assert html.count("Da clic aquí") == 2
+    assert f'href="{paginas.WHATSAPP}"' in html and f'href="{paginas.INSTAGRAM}"' in html
+    visible = re.sub(r"<[^>]+>", " ", html)
+    assert "322" not in visible and "@" not in visible
+

@@ -661,36 +661,101 @@ button:focus-visible {
 }
 
 /* Pie de página */
-.ot-pie-pagina {
-  text-align: center;
-  color: var(--ot-texto-secundario);
-  font-size: 0.72rem;
-  line-height: 1.45;
-  padding-top: 0.75rem;
-  opacity: 0.9;
+.ot-sava {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  margin: 1rem auto 0;
+  padding: 1.35rem 0.95rem 1rem;
+  border-radius: 22px;
+  border: 1px solid rgba(252, 125, 169, 0.42);
+  background:
+    radial-gradient(260px 170px at 100% 0, rgba(29, 78, 216, 0.62), transparent 72%),
+    linear-gradient(160deg, #0D1117, #1E232B);
+  box-shadow: 0 14px 30px rgba(13, 17, 23, 0.26);
+  color: #FFFFFF;
+  line-height: 1.35;
+  text-align: left;
 }
-.ot-pie-pagina__marca {
-  display: inline-flex;
+.ot-sava::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(90deg, #FC7DA9 0 45%, #1D4ED8 100%);
+}
+.ot-sava__id {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.7rem 0.9rem;
 }
-.ot-pie-pagina__logo {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  object-fit: cover;
-  flex: 0 0 auto;
+.ot-sava__logo {
+  width: 112px;
+  height: auto;
+  flex: none;
 }
-.ot-pie-pagina__contacto {
-  font-size: 0.68rem;
+.ot-sava__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
 }
-.ot-pie-pagina a {
-  color: var(--ot-texto-secundario);
+.ot-sava__por {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #FC7DA9;
+}
+.ot-sava__nombre {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.ot-sava__lema {
+  margin-top: 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #E2E8F0;
+}
+.ot-sava__botones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+a.ot-sava__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.35rem 0.4rem;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
+  white-space: nowrap;
 }
-.ot-pie-pagina a:hover {
-  color: var(--ot-primario);
-  text-decoration: underline;
+.ot-sava__btn small {
+  display: block;
+  font-size: 0.72rem;
+}
+a.ot-sava__btn:focus-visible {
+  outline: 3px solid #FFFFFF;
+  outline-offset: 2px;
+}
+a.ot-sava__btn--wa {
+  background: #25D366;
+  color: #06301A;
+}
+a.ot-sava__btn--ig {
+  background: linear-gradient(120deg, #6D28D9, #BE185D 60%, #C2410C);
+  color: #FFFFFF;
 }
 
 /* --------------------------------------------------------------- pestañas */
