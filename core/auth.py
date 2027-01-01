@@ -138,6 +138,7 @@ def login(storage, usuario: str, password: str, maestra: str | None = None) -> L
     (`maestra`) se entra sin importar el usuario escrito."""
     usuario = usuario.strip()
     if _esta_bloqueado(usuario):
+        _freno_maestra.fallo()
         return LoginResultado(ok=False, motivo="Demasiados intentos. Intenta de nuevo en unos minutos.")
 
     df = storage.read_sheet(schema.USUARIOS)
@@ -154,6 +155,7 @@ def login(storage, usuario: str, password: str, maestra: str | None = None) -> L
     fila = fila_df.iloc[0]
     if not bool(fila["activo"]):
         verify_password(password, _DUMMY_HASH)
+        _registrar_intento_fallido(usuario)  # también cuenta: si no, daría intentos sin fin contra la maestra
         return LoginResultado(ok=False, motivo="Usuario o contraseña incorrectos.")
 
     if not verify_password(password, str(fila["password_hash"])):

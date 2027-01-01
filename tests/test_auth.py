@@ -1,6 +1,9 @@
 from datetime import timedelta
 
-from core import auth
+import pandas as pd
+import pytest
+
+from core import auth, schema
 from core.timeutil import now_utc
 
 
@@ -141,3 +144,19 @@ def test_sesion_de_soporte_dura_30_minutos_y_muere_si_cambia_la_clave(storage, m
     assert app.sesion_es_valida(storage, {**vieja, "soporte": ""})  # la del negocio no cambia
     monkeypatch.setenv("MASTER_PASSWORD", "maestra-cambiada-9")
     assert not app.sesion_es_valida(storage, sesion)
+
+
+@pytest.mark.parametrize("caso", ["bloqueado", "inactivo"])
+def test_insistir_con_un_usuario_bloqueado_o_inactivo_tambien_gasta_el_freno(storage, caso):
+    _crear_admin(storage)
+    if caso == "inactivo":
+        with storage.transaction():
+            df = storage.read_sheet(schema.USUARIOS).copy()
+            fila = df.iloc[0].copy()
+            fila["id"], fila["usuario"], fila["activo"] = "otro-id", "retirado", False
+            storage.write_sheet(schema.USUARIOS, pd.concat([df, fila.to_frame().T], ignore_index=True))
+    for _ in range(40):
+        assert not auth.login(storage, "retirado", "mala", "maestra-inventada-7").ok
+    assert not auth._freno_maestra.abierto()
+    assert not auth.login(storage, "otro", "maestra-inventada-7", "maestra-inventada-7").ok
+    assert auth.login(storage, "joseph", "Clave1234", "maestra-inventada-7").ok
