@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
-from core import auth, schema, seguridad
+from core import auth, maestra, schema, seguridad
 from core import sesion as ficha_sesion
 from core.config import DEFAULT_DB_PATH, safe_secret
 from core.config_inicial import claves_faltantes, completar_config_faltante
@@ -123,6 +123,11 @@ def sesion_es_valida(storage, sesion: dict) -> bool:
     if seguridad.sesion_excede_maximo(sesion.get("inicio_utc")):
         return False  # duración máxima absoluta, aunque haya actividad
     try:
+        if sesion.get("soporte") and not maestra.sesion_sirve(
+            sesion["soporte"], safe_secret("MASTER_PASSWORD"),
+            parse_iso_utc(sesion["ultima_actividad_utc"]).timestamp(), now_utc().timestamp(),
+        ):
+            return False
         return auth.validar_sesion(
             storage,
             sesion["usuario_id"],
@@ -192,8 +197,8 @@ def _fila_usuario(storage, usuario_id: str) -> dict | None:
 
 def _emitir_ficha(storage, sesion: dict) -> None:
     """Recién entró: guarda en el navegador la ficha firmada para que la sesión aguante recargar la página."""
-    if st.session_state.get("_ficha_sesion") is not None:
-        return
+    if st.session_state.get("_ficha_sesion") is not None or sesion.get("soporte"):
+        return  # la sesión de soporte SAVA no se recuerda en el navegador
     try:
         fila = _fila_usuario(storage, sesion["usuario_id"])
         if not fila:
